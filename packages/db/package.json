@@ -17,6 +17,7 @@
     "seed:menu": "tsx src/seed/index.ts --menu-only",
     "seed:menu:burnham": "tsx src/seed/index.ts --menu-only --branch=Burnham",
     "seed:menu:zion": "tsx src/seed/index.ts --menu-only --branch=Zion",
+    "seed:menu:hillside": "tsx src/seed/index.ts --menu-only --branch=Hillside",
     "seed:accounts": "tsx src/seed/index.ts --accounts-only",
     "seed:test-accounts": "tsx src/seed/index.ts --test-accounts-only",
     "verify": "tsx src/verify.ts",

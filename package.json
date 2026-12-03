@@ -24,6 +24,7 @@
     "db:seed:menu": "pnpm --filter @harolds/db seed:menu",
     "db:seed:menu:burnham": "pnpm --filter @harolds/db seed:menu:burnham",
     "db:seed:menu:zion": "pnpm --filter @harolds/db seed:menu:zion",
+    "db:seed:menu:hillside": "pnpm --filter @harolds/db seed:menu:hillside",
     "db:seed:accounts": "pnpm --filter @harolds/db seed:accounts",
     "db:seed:test-accounts": "pnpm --filter @harolds/db seed:test-accounts",
     "db:verify": "pnpm --filter @harolds/db verify",
