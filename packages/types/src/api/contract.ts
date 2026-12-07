@@ -175,6 +175,8 @@ export type StoreStatus = {
   taxAppliedPreDiscount: boolean;
   /** Additive: operator-set storefront hero background. Null renders the plain paper hero. */
   heroImageUrl?: string | null;
+  /** Additive: the branch's delivery-partner link. Null hides the "Order delivery" button. */
+  deliveryUrl?: string | null;
   tippingEnabled: boolean;
   tipPresetsBps: number[];
   defaultTipPresetIndex: number;

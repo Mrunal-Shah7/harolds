@@ -15,7 +15,7 @@ import {
   AdminTableSkeleton,
   AdminViewSkeleton,
 } from "@/components/admin/AdminSkeletons";
-import { formatStoreDateTime } from "@/lib/admin-format";
+import { formatStoreDateTime, storeTodayIso, US_TIMEZONES } from "@/lib/admin-format";
 import { SeoView } from "@/components/admin/SeoView";
 
 type Flash = { kind: "ok" | "err"; text: string } | null;
@@ -56,7 +56,7 @@ export function AdminApp() {
       {section === "store" && <StoreView role={user.role} />}
       {section === "orders" && !id && <OrdersView timezone={timezone} />}
       {section === "orders" && id && <OrderDetailView id={id} timezone={timezone} />}
-      {section === "reports" && <ReportsView />}
+      {section === "reports" && <ReportsView key={timezone} timezone={timezone} />}
       {section === "jobs" && <JobsView />}
       {section === "staff" && user.role === "OWNER" && <StaffView />}
       {/* SPRINT-18: a lower role is told why, rather than shown a blank screen. The API refuses it too. */}
@@ -1046,7 +1046,7 @@ function NewItemView() {
 function ItemView({ id }: { id: string }) {
   const [item, setItem] = useState<Record<string, unknown> | null>(null);
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
-  const [groups, setGroups] = useState<Array<{ id: string; name: string }>>([]);
+  const [groups, setGroups] = useState<Array<{ id: string; name: string; prompt?: string }>>([]);
   const [flash, setFlash] = useFlash();
   const load = useCallback(() => {
     adminApi<Record<string, unknown>>(`/api/internal/admin/menu/items/${id}`).then(setItem).catch((e: unknown) => setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" }));
@@ -1054,7 +1054,7 @@ function ItemView({ id }: { id: string }) {
   useEffect(() => {
     load();
     adminApi<Array<{ id: string; name: string }>>("/api/internal/admin/menu/categories").then(setCategories).catch(() => undefined);
-    adminApi<Array<{ id: string; name: string }>>("/api/internal/admin/modifiers").then(setGroups).catch(() => undefined);
+    adminApi<Array<{ id: string; name: string; prompt?: string }>>("/api/internal/admin/modifiers").then(setGroups).catch(() => undefined);
   }, [load]);
   if (!item) return <AdminFormSkeleton fields={10} />;
   const cents = Number(item.basePriceCents);
@@ -1186,34 +1186,143 @@ function ItemView({ id }: { id: string }) {
         {item.isUnverifiedPrice ? <p className="adm-warn">Placeholder price. Saving a new price clears this flag.</p> : null}
       </AdminForm>
       <h2>Modifier groups on this item</h2>
-      <AdminForm
-        title="Modifier groups on this item"
-        label="Save bindings"
-        onSubmit={async (formEl) => {
-          
-          const selected = [...formEl.querySelectorAll<HTMLInputElement>("input[name=group]:checked")].map((el, i) => ({
-            groupId: el.value,
-            sortOrder: i,
-          }));
-          try {
-            await adminApi(`/api/internal/admin/menu/items/${id}/bindings`, {
-              method: "PUT",
-              body: JSON.stringify({ bindings: selected }),
-            });
-            setFlash({ kind: "ok", text: "Bindings saved." });
-          } catch (err) {
-            setFlash({ kind: "err", text: err instanceof Error ? err.message : "Not saved." });
-          }
+      <ItemSectionsForm
+        key={bound.join(",")}
+        itemId={id}
+        bound={bound}
+        groups={groups}
+        onSaved={(text) => {
+          setFlash({ kind: "ok", text });
+          load();
         }}
-      >
-        {groups.map((g) => (
-          <label key={g.id} className="adm-field">
-            {g.name}
-            <input type="checkbox" name="group" value={g.id} defaultChecked={bound.includes(g.id)} />
-          </label>
-        ))}
-      </AdminForm>
+        onError={(text) => setFlash({ kind: "err", text })}
+      />
     </>
+  );
+}
+
+/**
+ * Which customization sections an item offers, and in what order the customer sees them.
+ * Ticked sections save in the order listed, so the arrows set the item-modal order; unticked
+ * groups sit below and join at the end when ticked. The order is per item — the same group can
+ * come first on one item and last on another.
+ */
+function ItemSectionsForm({
+  itemId,
+  bound,
+  groups,
+  onSaved,
+  onError,
+}: {
+  itemId: string;
+  /** Group ids already on the item, in their saved order. */
+  bound: string[];
+  groups: Array<{ id: string; name: string; prompt?: string }>;
+  onSaved: (text: string) => void;
+  onError: (text: string) => void;
+}) {
+  const initialOrder = useCallback(
+    () => [...bound, ...groups.map((g) => g.id).filter((gid) => !bound.includes(gid))],
+    [bound, groups],
+  );
+  const [order, setOrder] = useState<string[]>(initialOrder);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set(bound));
+  // The group list can arrive after the item; fold late arrivals in below what is there.
+  useEffect(() => {
+    setOrder((prev) => [...prev, ...groups.map((g) => g.id).filter((gid) => !prev.includes(gid))]);
+  }, [groups]);
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  const rows = order.filter((gid) => byId.has(gid));
+  // Ticked rows first so the numbering is the customer's order and the arrows never hop a gap.
+  const ticked = rows.filter((gid) => checked.has(gid));
+  const unticked = rows.filter((gid) => !checked.has(gid));
+  const listed = [...ticked, ...unticked];
+
+  const move = (gid: string, delta: -1 | 1, btn: HTMLButtonElement) => {
+    const i = ticked.indexOf(gid);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= ticked.length) return;
+    const next = [...ticked];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    setOrder([...next, ...unticked]);
+    // Arrow clicks are not input events; tell the save bar the form changed.
+    btn.form?.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  return (
+    <AdminForm
+      title="Customization sections"
+      description="Tick the sections this item offers. Use the arrows to set the order customers see them in."
+      label="Save sections"
+      onDiscard={() => {
+        setOrder(initialOrder());
+        setChecked(new Set(bound));
+      }}
+      onSubmit={async () => {
+        try {
+          await adminApi(`/api/internal/admin/menu/items/${itemId}/bindings`, {
+            method: "PUT",
+            body: JSON.stringify({ bindings: ticked.map((groupId, i) => ({ groupId, sortOrder: i })) }),
+          });
+          onSaved("Sections saved.");
+        } catch (err) {
+          onError(err instanceof Error ? err.message : "Not saved.");
+        }
+      }}
+    >
+      <ol className="adm-order-list">
+        {listed.map((gid) => {
+          const g = byId.get(gid)!;
+          const on = checked.has(gid);
+          const pos = ticked.indexOf(gid);
+          return (
+            <li key={gid} className={on ? "adm-order-row" : "adm-order-row is-off"}>
+              <span className="adm-order-pos" aria-hidden="true">{on ? pos + 1 : ""}</span>
+              <label className="adm-order-label">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={(e) => {
+                    const next = new Set(checked);
+                    if (e.target.checked) next.add(gid);
+                    else next.delete(gid);
+                    setChecked(next);
+                    // Newly ticked joins the end of the ticked list.
+                    setOrder([...ticked.filter((x) => x !== gid), ...(e.target.checked ? [gid] : []), ...unticked.filter((x) => x !== gid), ...(e.target.checked ? [] : [gid])]);
+                  }}
+                />
+                <span>
+                  {g.name}
+                  {g.prompt && g.prompt !== g.name ? <span className="adm-muted"> · {g.prompt}</span> : null}
+                </span>
+              </label>
+              {on ? (
+                <span className="adm-order-arrows">
+                  <button
+                    type="button"
+                    className="adm-btn adm-btn-ghost adm-btn-icon"
+                    aria-label={`Move ${g.name} up`}
+                    disabled={pos === 0}
+                    onClick={(e) => move(gid, -1, e.currentTarget)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-btn adm-btn-ghost adm-btn-icon"
+                    aria-label={`Move ${g.name} down`}
+                    disabled={pos === ticked.length - 1}
+                    onClick={(e) => move(gid, 1, e.currentTarget)}
+                  >
+                    ↓
+                  </button>
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </AdminForm>
   );
 }
 
@@ -1425,6 +1534,7 @@ function GroupView({ id }: { id: string }) {
 }
 
 function StoreView({ role }: { role: string }) {
+  const { setTimezone } = useAdminSession();
   const [data, setData] = useState<{
     config: Record<string, unknown>;
     hours: Array<Record<string, unknown>>;
@@ -1533,6 +1643,8 @@ function StoreView({ role }: { role: string }) {
             announcementEndsAt: form.get("announcementEndsAt") || null,
             managerAlertPhone: form.get("managerAlertPhone") || null,
             managerAlertEmail: form.get("managerAlertEmail") || null,
+            deliveryEnabled: form.get("deliveryEnabled") === "on",
+            deliveryUrl: String(form.get("deliveryUrl") ?? "").trim() || null,
           };
           if (owner) {
             payload.taxRateBps = Number(form.get("taxRateBps"));
@@ -1546,6 +1658,7 @@ function StoreView({ role }: { role: string }) {
           }
           try {
             await adminApi("/api/internal/admin/store", { method: "PATCH", body: JSON.stringify(payload) });
+            setTimezone(String(payload.timezone));
             setFlash({ kind: "ok", text: "Store saved. Storefront will use this on the next request." });
             load();
           } catch (err) {
@@ -1559,7 +1672,16 @@ function StoreView({ role }: { role: string }) {
         <label className="adm-field">State<input name="state" defaultValue={String(c.state)} /></label>
         <label className="adm-field">Postal<input name="postalCode" defaultValue={String(c.postalCode)} /></label>
         <label className="adm-field">Contact phone<input name="contactPhone" defaultValue={String(c.contactPhone)} /></label>
-        <label className="adm-field">Timezone<input name="timezone" defaultValue={String(c.timezone)} /></label>
+        <label className="adm-field">
+          Timezone
+          <select name="timezone" defaultValue={String(c.timezone)}>
+            {/* A value set before this list existed stays selectable rather than silently changing. */}
+            {US_TIMEZONES.some((z) => z.value === c.timezone) ? null : (
+              <option value={String(c.timezone)}>{String(c.timezone)}</option>
+            )}
+            {US_TIMEZONES.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}
+          </select>
+        </label>
         <label className="adm-field">Order prefix<input name="orderNumberPrefix" defaultValue={String(c.orderNumberPrefix)} /></label>
         <p className="adm-warn">Changing the prefix or reset hour changes what prints on the next paid ticket. Do not change mid-service unless you mean to.</p>
         <label className="adm-field">Reset hour<input name="orderNumberResetHour" type="number" defaultValue={Number(c.orderNumberResetHour)} /></label>
@@ -1576,6 +1698,11 @@ function StoreView({ role }: { role: string }) {
         <label className="adm-field">Announcement ends<input name="announcementEndsAt" type="datetime-local" defaultValue={c.announcementEndsAt ? String(c.announcementEndsAt).slice(0, 16) : ""} /></label>
         <label className="adm-field">Manager alert phone<input name="managerAlertPhone" defaultValue={String(c.managerAlertPhone ?? "")} /></label>
         <label className="adm-field">Manager alert email<input name="managerAlertEmail" defaultValue={String(c.managerAlertEmail ?? "")} /></label>
+        <label className="adm-field">Show &ldquo;Order delivery&rdquo; button<input type="checkbox" name="deliveryEnabled" defaultChecked={Boolean(c.deliveryEnabled)} /></label>
+        <label className="adm-field adm-form-wide">
+          Delivery link (opens in a new tab)
+          <input name="deliveryUrl" type="url" inputMode="url" placeholder="https://www.doordash.com/store/…" defaultValue={String(c.deliveryUrl ?? "")} maxLength={500} />
+        </label>
         {owner ? (
           <>
             <p className="adm-warn">Tax rate is in basis points (1010 = 10.10%). A mistyped rate charges every future customer until you notice. Historical orders keep the rate snapshotted at purchase.</p>
@@ -2099,9 +2226,11 @@ function OrderDetailView({ id, timezone }: { id: string; timezone: string }) {
   );
 }
 
-function ReportsView() {
-  const [from, setFrom] = useState(() => new Date().toISOString().slice(0, 10));
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
+function ReportsView({ timezone }: { timezone: string }) {
+  // "Today" is the store's day: an admin in another timezone (or the UTC clock) must not roll
+  // the range over before the store has. Keyed on timezone so it resets once the store loads.
+  const [from, setFrom] = useState(() => storeTodayIso(timezone));
+  const [to, setTo] = useState(() => storeTodayIso(timezone));
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
   const [findings, setFindings] = useState<Array<Record<string, unknown>>>([]);
   const [flash, setFlash] = useFlash();
@@ -2109,7 +2238,7 @@ function ReportsView() {
     try {
       const r = await adminApi<Record<string, unknown>>(`/api/internal/admin/reports?from=${from}&to=${to}`);
       setReport(r);
-      const rec = await adminApi<{ findings: Array<Record<string, unknown>> }>(`/api/internal/admin/reconcile?from=${from}T00:00:00.000Z&to=${to}T23:59:59.000Z`);
+      const rec = await adminApi<{ findings: Array<Record<string, unknown>> }>(`/api/internal/admin/reconcile?fromDate=${from}&toDate=${to}`);
       setFindings(rec.findings);
     } catch (e) {
       setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" });
@@ -2126,7 +2255,8 @@ function ReportsView() {
       <p className="adm-lead">
         Figures are the cents stored on each order; tax is never recalculated. Gross is food plus
         tax and Net is gross less tax, so tips &mdash; which belong to staff, not the store &mdash;
-        and refunds are reported on their own and never move either figure.
+        and refunds are reported on their own and never move either figure. Dates are store days
+        in {timezone}.
       </p>
       <FlashBar flash={flash} />
       <div className="adm-toolbar">

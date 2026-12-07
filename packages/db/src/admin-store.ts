@@ -1,4 +1,5 @@
 // SPRINT-8: store configuration, hours, and closures — invalidates Sprint 2 public caches.
+import { IANAZone } from "luxon";
 import { AdminRole } from "@harolds/types";
 import { prisma } from "./client";
 import { invalidateAllPublicCaches } from "./menu-cache";
@@ -47,6 +48,10 @@ export type StoreConfigPatch = {
   managerAlertEmail?: string | null;
   /** Storefront hero background, as a content-addressed media URL; null detaches it. */
   heroImageUrl?: string | null;
+  /** Show the home page's "Order delivery" button. */
+  deliveryEnabled?: boolean;
+  /** Where that button goes (the branch's DoorDash page, etc.). */
+  deliveryUrl?: string | null;
 };
 
 export async function updateStoreConfig(patch: StoreConfigPatch, actor: { userId: string; role: string }) {
@@ -78,6 +83,30 @@ export async function updateStoreConfig(patch: StoreConfigPatch, actor: { userId
     if (patch.announcementText.length > 280) {
       throw new AdminValidationError("Announcement must be at most 280 characters.");
     }
+  }
+  if (patch.timezone !== undefined) {
+    // Reports, order numbers and opening hours all read this; a typo would break all three.
+    if (typeof patch.timezone !== "string" || !IANAZone.isValidZone(patch.timezone)) {
+      throw new AdminValidationError("Timezone must be a valid IANA name, e.g. America/Chicago.");
+    }
+  }
+  if (patch.deliveryUrl !== undefined && patch.deliveryUrl !== null) {
+    let ok = false;
+    try {
+      const u = new URL(String(patch.deliveryUrl));
+      ok = u.protocol === "https:" || u.protocol === "http:";
+    } catch {
+      ok = false;
+    }
+    if (!ok || String(patch.deliveryUrl).length > 500) {
+      throw new AdminValidationError("Delivery link must be a full web address starting with https://.");
+    }
+  }
+  if (patch.deliveryEnabled === true) {
+    const url = patch.deliveryUrl !== undefined
+      ? patch.deliveryUrl
+      : (await prisma.storeConfig.findUniqueOrThrow({ where: { id: "default" }, select: { deliveryUrl: true } })).deliveryUrl;
+    if (!url) throw new AdminValidationError("Add a delivery link before showing the delivery button.");
   }
   if (patch.closedMessage !== undefined && patch.closedMessage !== null && patch.closedMessage.length > 280) {
     throw new AdminValidationError("Closed message must be at most 280 characters.");

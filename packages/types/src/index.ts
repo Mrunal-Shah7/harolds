@@ -219,6 +219,9 @@ export type StoreConfigData = {
   managerAlertEmail: string | null;
   /** Storefront hero background, as a content-addressed media URL. Null = the plain paper hero. */
   heroImageUrl: string | null;
+  /** Show the home page's "Order delivery" button (a link out to the branch's delivery partner). */
+  deliveryEnabled: boolean;
+  deliveryUrl: string | null;
 };
 
 // SPRINT-2: public API contract + error codes

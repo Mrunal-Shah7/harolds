@@ -1,5 +1,5 @@
 // SPRINT-8: GET /api/internal/admin/reconcile — Sprint 4 script, read-only.
-import { redactPaymentId, runReconciliation, todayRange, getStoreConfig } from "@harolds/db";
+import { redactPaymentId, runReconciliation, todayRange, getStoreConfig, storeDateRange } from "@harolds/db";
 import { getPayment } from "@harolds/payments";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminAuthError, adminOk } from "@/lib/admin-http";
@@ -12,7 +12,12 @@ export async function GET(request: Request) {
     await requireAdmin(request);
     const store = await getStoreConfig();
     const url = new URL(request.url);
-    const range = todayRange(store.timezone);
+    // fromDate/toDate are store-local calendar days (the Reports screen's pickers); from/to are
+    // raw instants for older callers. Either way the default is today where the store is.
+    const fromDate = url.searchParams.get("fromDate");
+    const range = fromDate
+      ? storeDateRange(fromDate, url.searchParams.get("toDate") ?? fromDate, store.timezone)
+      : todayRange(store.timezone);
     const since = url.searchParams.get("from") ? new Date(url.searchParams.get("from")!) : range.from;
     const until = url.searchParams.get("to") ? new Date(url.searchParams.get("to")!) : range.to;
     const findings = await runReconciliation({

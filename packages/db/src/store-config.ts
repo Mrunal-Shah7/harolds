@@ -38,6 +38,8 @@ function toData(row: {
   managerAlertPhone: string | null;
   managerAlertEmail: string | null;
   heroImageUrl: string | null;
+  deliveryEnabled: boolean;
+  deliveryUrl: string | null;
 }): StoreConfigData {
   return {
     id: row.id,
@@ -71,6 +73,8 @@ function toData(row: {
     managerAlertPhone: row.managerAlertPhone,
     managerAlertEmail: row.managerAlertEmail,
     heroImageUrl: row.heroImageUrl,
+    deliveryEnabled: row.deliveryEnabled,
+    deliveryUrl: row.deliveryUrl,
   };
 }
 

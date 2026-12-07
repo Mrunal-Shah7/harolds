@@ -2786,6 +2786,54 @@ html[data-theme="dark"] .sf-root .sf-header {
     transform: none;
   }
 }
+
+/* ---------- ordered list (item customization sections) ----------
+   One row per group: position, tick, name, arrows. Ticked rows lead and are numbered in the
+   order the customer sees them; unticked rows trail, dimmed, with no arrows. */
+.adm-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.adm-order-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  background: var(--paper);
+}
+.adm-order-row.is-off {
+  background: transparent;
+  border-style: dashed;
+  color: var(--ink-muted);
+}
+.adm-order-pos {
+  width: 22px;
+  text-align: right;
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.adm-order-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.adm-order-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+.adm-btn-icon {
+  width: 36px;
+  padding: 0;
+}
 </style>
 <style>
 /* =============================================================================
@@ -4540,8 +4588,9 @@ select[multiple] {
             <p>Fried to order, the way the South Side has eaten it &mdash; order ahead, skip the line, pick it up hot.</p>
             <div class="hero-actions">
               <a href="#" class="btn btn-primary btn-lg" onclick="scr('sf','sf-menu');return false">Order pickup</a>
-              <!-- Delivery is DoorDash's, not ours: it leaves the site, so it is the
-                   secondary action and opens in a new tab. -->
+              <!-- Delivery is a partner's (e.g. DoorDash), not ours: it leaves the site, so it
+                   is the secondary action and opens in a new tab. Link and visibility are set
+                   per branch in Store settings; with no link the button is not rendered. -->
               <a class="btn btn-secondary btn-lg" target="_blank" rel="noopener noreferrer"
                  href="https://www.doordash.com/store/51035085?utm_source=mx_share&amp;aw=ToYEXtfMfeYuP_Lz">Order delivery</a>
             </div>
@@ -5720,15 +5769,42 @@ select[multiple] {
               <button type="button" class="adm-btn adm-btn-warn">Mark sold out</button>
             </div>
             <h2>Modifier groups on this item</h2>
-            <div class="adm-table-wrap">
-              <table class="adm-table">
-                <thead><tr><th>Group</th><th>Prompt</th><th>Required</th><th>Sort</th></tr></thead>
-                <tbody>
-                  <tr><td>Sauce</td><td>Sauce</td><td>Yes</td><td>0</td></tr>
-                  <tr><td>Extras</td><td>Extras</td><td>No</td><td>1</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <section class="adm-panel adm-formcard">
+              <h3>Customization sections</h3>
+              <p class="adm-formcard-desc">Tick the sections this item offers. Use the arrows to set the order customers see them in.</p>
+              <div class="adm-form">
+              <ol class="adm-order-list">
+                <li class="adm-order-row">
+                  <span class="adm-order-pos" aria-hidden="true">1</span>
+                  <label class="adm-order-label"><input type="checkbox" checked><span>Sides<span class="adm-muted"> · Add your sides</span></span></label>
+                  <span class="adm-order-arrows">
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" aria-label="Move Sides up" disabled>↑</button>
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" aria-label="Move Sides down">↓</button>
+                  </span>
+                </li>
+                <li class="adm-order-row">
+                  <span class="adm-order-pos" aria-hidden="true">2</span>
+                  <label class="adm-order-label"><input type="checkbox" checked><span>Sauce</span></label>
+                  <span class="adm-order-arrows">
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" aria-label="Move Sauce up">↑</button>
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" aria-label="Move Sauce down">↓</button>
+                  </span>
+                </li>
+                <li class="adm-order-row">
+                  <span class="adm-order-pos" aria-hidden="true">3</span>
+                  <label class="adm-order-label"><input type="checkbox" checked><span>Dessert<span class="adm-muted"> · Choose your dessert</span></span></label>
+                  <span class="adm-order-arrows">
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" aria-label="Move Dessert up">↑</button>
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" aria-label="Move Dessert down" disabled>↓</button>
+                  </span>
+                </li>
+                <li class="adm-order-row is-off">
+                  <span class="adm-order-pos" aria-hidden="true"></span>
+                  <label class="adm-order-label"><input type="checkbox"><span>Extras</span></label>
+                </li>
+              </ol>
+              </div>
+            </section>
           </div>
 
           <!-- ---------- FEATURED ---------- -->
@@ -5828,11 +5904,13 @@ select[multiple] {
               <h3>Store details</h3>
               <div class="adm-form-wide">
               <label class="adm-field">Store name<input value="Harold's Chicken Burnham"></label>
-              <label class="adm-field">Timezone<input value="America/Chicago"></label>
+              <label class="adm-field">Timezone<select><option>Eastern (New York)</option><option selected>Central (Chicago)</option><option>Mountain (Denver)</option><option>Mountain, no DST (Phoenix)</option><option>Pacific (Los Angeles)</option><option>Alaska (Anchorage)</option><option>Hawaii (Honolulu)</option></select></label>
               <label class="adm-field">Prep minutes<input value="20"></label>
               <label class="adm-field">Tax rate (bps)<input value="1025"></label>
               <label class="adm-field">Accepting orders<input type="checkbox" checked></label>
               <label class="adm-field">Tipping enabled<input type="checkbox" checked></label>
+              <label class="adm-field">Show &ldquo;Order delivery&rdquo; button<input type="checkbox" checked></label>
+              <label class="adm-field adm-form-wide">Delivery link (opens in a new tab)<input type="url" value="https://www.doordash.com/store/51035085"></label>
               </div>
             </section>
             <h2>Weekly hours</h2>
@@ -5859,6 +5937,7 @@ select[multiple] {
               Figures are the cents stored on each order; tax is never recalculated. Gross is food
               plus tax and Net is gross less tax, so tips &mdash; which belong to staff, not the
               store &mdash; and refunds are reported on their own and never move either figure.
+              Dates are store days in America/Chicago.
             </p>
             <div class="adm-toolbar">
               <label class="adm-field">From<input type="date" value="2026-08-28"></label>

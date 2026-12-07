@@ -581,6 +581,11 @@ model StoreConfig {
   /// full-bleed background. Null renders the plain paper hero, which is the design's default.
   heroImageUrl String?
 
+  /// Home page "Order delivery" button. Delivery is a third party's (e.g. DoorDash), so the
+  /// button only links out; each branch sets its own link, or hides the button.
+  deliveryEnabled Boolean @default(true)
+  deliveryUrl     String?
+
   // SPRINT-2: manager alert contacts
   managerAlertPhone String?
   managerAlertEmail String?

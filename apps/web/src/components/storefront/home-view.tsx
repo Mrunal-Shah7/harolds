@@ -107,16 +107,19 @@ export function HomeView({
               <Link href="/menu" className="btn btn-primary btn-lg">
                 Order pickup
               </Link>
-              {/* Delivery is DoorDash's, not ours — it leaves the site, so it is the secondary
-                  action and opens in a new tab. */}
-              <a
-                href="https://www.doordash.com/store/51035085?utm_source=mx_share&aw=ToYEXtfMfeYuP_Lz"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-secondary btn-lg"
-              >
-                Order delivery
-              </a>
+              {/* Delivery is a partner's (e.g. DoorDash), not ours — it leaves the site, so it is
+                  the secondary action and opens in a new tab. Each branch sets its own link in
+                  Store settings; no link means the button is hidden. */}
+              {status.deliveryUrl ? (
+                <a
+                  href={status.deliveryUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-lg"
+                >
+                  Order delivery
+                </a>
+              ) : null}
             </div>
             {/* Browsing stays available when closed; only checkout is blocked, and it is blocked
                 at the point of blocking with an explanation. */}

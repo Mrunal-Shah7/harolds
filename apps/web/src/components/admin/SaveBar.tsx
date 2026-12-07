@@ -118,6 +118,7 @@ export function AdminForm({
   label,
   wide = false,
   onSubmit,
+  onDiscard,
   children,
 }: {
   title?: string;
@@ -126,9 +127,16 @@ export function AdminForm({
   /** Use the auto-fit multi-column grid rather than the single 560px column. */
   wide?: boolean;
   onSubmit: (form: HTMLFormElement) => Promise<void> | void;
+  /** For forms that hold some state in React (e.g. an order): restore it on Discard. */
+  onDiscard?: () => void;
   children: ReactNode;
 }) {
-  const { formProps, dirty, setDirty, busy, setBusy, save, discard } = useFormSaveBar();
+  const bar = useFormSaveBar();
+  const { formProps, dirty, setDirty, busy, setBusy, save } = bar;
+  const discard = () => {
+    bar.discard();
+    onDiscard?.();
+  };
 
   return (
     <>

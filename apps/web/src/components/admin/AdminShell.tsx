@@ -35,7 +35,12 @@ const NAV = [
   { href: "/admin/seo", label: "SEO", ownerOnly: true },
 ];
 
-type AdminSession = { user: SessionUser; timezone: string };
+type AdminSession = {
+  user: SessionUser;
+  timezone: string;
+  /** Store settings call this after saving, so every screen moves to the new zone at once. */
+  setTimezone: (tz: string) => void;
+};
 
 const AdminSessionContext = createContext<AdminSession | null>(null);
 
@@ -113,7 +118,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AdminSessionContext.Provider value={{ user, timezone }}>
+    <AdminSessionContext.Provider value={{ user, timezone, setTimezone }}>
       <div className="adm-frame">
         <div className="adm-shell">
           <aside className="adm-side">

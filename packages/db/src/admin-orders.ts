@@ -19,6 +19,21 @@ export function todayRange(timeZone: string, now = new Date()): { from: Date; to
   return { from: start.toUTC().toJSDate(), to: start.plus({ days: 1 }).toUTC().toJSDate() };
 }
 
+/** Today's calendar date (YYYY-MM-DD) where the store is, not where the server or admin is. */
+export function storeToday(timeZone: string, now = new Date()): string {
+  return DateTime.fromJSDate(now, { zone: timeZone }).toISODate() ?? now.toISOString().slice(0, 10);
+}
+
+/** Inclusive store-local calendar dates → the UTC instants [from, to) they cover. */
+export function storeDateRange(fromDate: string, toDate: string, timeZone: string): { from: Date; to: Date } {
+  const from = DateTime.fromISO(fromDate, { zone: timeZone }).startOf("day");
+  const to = DateTime.fromISO(toDate, { zone: timeZone }).startOf("day").plus({ days: 1 });
+  if (!from.isValid || !to.isValid || to <= from) {
+    throw new AdminValidationError("Invalid date range.");
+  }
+  return { from: from.toUTC().toJSDate(), to: to.toUTC().toJSDate() };
+}
+
 export function formatStoreDateTime(instant: Date, timeZone: string): string {
   return DateTime.fromJSDate(instant, { zone: "utc" }).setZone(timeZone).toFormat("ccc LLL d, yyyy h:mm a ZZZZ");
 }

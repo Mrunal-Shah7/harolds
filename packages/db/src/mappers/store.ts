@@ -75,6 +75,8 @@ export function mapStoreStatus(args: MapStoreStatusArgs): StoreStatus {
     taxRateBps: config.taxRateBps,
     taxAppliedPreDiscount: config.taxAppliedPreDiscount,
     heroImageUrl: config.heroImageUrl,
+    // One field for the storefront: a link means show the button, null means hide it.
+    deliveryUrl: config.deliveryEnabled && config.deliveryUrl ? config.deliveryUrl : null,
     tippingEnabled: config.tippingEnabled,
     tipPresetsBps: [...config.tipPresetsBps],
     defaultTipPresetIndex: config.defaultTipPresetIndex,

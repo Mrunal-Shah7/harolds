@@ -1262,3 +1262,51 @@ select[multiple] {
   color: var(--ink-muted);
   font-weight: 600;
 }
+
+/* ---------- ordered list (item customization sections) ----------
+   One row per group: position, tick, name, arrows. Ticked rows lead and are numbered in the
+   order the customer sees them; unticked rows trail, dimmed, with no arrows. */
+.adm-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.adm-order-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  background: var(--paper);
+}
+.adm-order-row.is-off {
+  background: transparent;
+  border-style: dashed;
+  color: var(--ink-muted);
+}
+.adm-order-pos {
+  width: 22px;
+  text-align: right;
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.adm-order-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.adm-order-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+.adm-btn-icon {
+  width: 36px;
+  padding: 0;
+}

@@ -688,13 +688,31 @@ export async function replaceGroupBindings(
   userId: string,
 ) {
   await prisma.$transaction(async (tx) => {
+    // The binding's sortOrder is the section's position on that ITEM, which is set from the
+    // item page. Editing which items offer a group must not reshuffle those positions, so a
+    // kept binding keeps its order and a new one goes after the item's existing sections.
+    const existing = await tx.itemModifierGroup.findMany({
+      where: { groupId },
+      select: { itemId: true, sortOrder: true },
+    });
+    const keptOrder = new Map(existing.map((b) => [b.itemId, b.sortOrder]));
+    const newItemIds = bindings.map((b) => b.itemId).filter((itemId) => !keptOrder.has(itemId));
+    const maxByItem = new Map<string, number>();
+    if (newItemIds.length > 0) {
+      const rows = await tx.itemModifierGroup.groupBy({
+        by: ["itemId"],
+        where: { itemId: { in: newItemIds } },
+        _max: { sortOrder: true },
+      });
+      for (const r of rows) maxByItem.set(r.itemId, r._max.sortOrder ?? -1);
+    }
     await tx.itemModifierGroup.deleteMany({ where: { groupId } });
     if (bindings.length > 0) {
       await tx.itemModifierGroup.createMany({
         data: bindings.map((b) => ({
           groupId,
           itemId: b.itemId,
-          sortOrder: b.sortOrder,
+          sortOrder: keptOrder.get(b.itemId) ?? (maxByItem.get(b.itemId) ?? -1) + 1,
         })),
       });
     }

@@ -1,5 +1,5 @@
 // SPRINT-8: GET /api/internal/admin/reports/export — CSV of stored-value sales.
-import { getStoreConfig, salesReport, salesReportToCsv } from "@harolds/db";
+import { getStoreConfig, salesReport, storeToday, salesReportToCsv } from "@harolds/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminAuthError } from "@/lib/admin-http";
 import { NextResponse } from "next/server";
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     await requireAdmin(request);
     const store = await getStoreConfig();
     const url = new URL(request.url);
-    const fromDate = url.searchParams.get("from") ?? new Date().toISOString().slice(0, 10);
+    const fromDate = url.searchParams.get("from") ?? storeToday(store.timezone);
     const toDate = url.searchParams.get("to") ?? fromDate;
     const report = await salesReport({ fromDate, toDate, timeZone: store.timezone });
     const csv = salesReportToCsv(report);

@@ -259,6 +259,8 @@ export {
 export type { StoreConfigPatch } from "./admin-store";
 export {
   todayRange,
+  storeToday,
+  storeDateRange,
   formatStoreDateTime,
   listAdminOrders,
   getAdminOrderDetail,
