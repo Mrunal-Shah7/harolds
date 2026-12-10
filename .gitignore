@@ -49,3 +49,9 @@ backups/
 var/backups/
 *.dump
 *.sql.gz
+
+# EGM (Elephant-Goldfish Model) review and drift reports. Read during the review, then summed up in one committed
+# line: the "EGM review" line of spec.md and plan.md, and the "Drift checks" table in docs/README.md.
+docs/changes/*/egm/
+docs/drift/
+docs/egm/
