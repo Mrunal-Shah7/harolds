@@ -9,7 +9,10 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-Nothing in progress. (`chore/tr-001-setup-cycle`, the superseded 2026-11-19 setup, is left unmerged.)
+- `feature/tr-020-reports-orders-graph` (TR-020, TR-021, change 004): building. Then changes 003 and 002 on their
+  own branches, in that order.
+
+(`chore/tr-001-setup-cycle`, the superseded 2026-11-19 setup, is left unmerged.)
 
 ## 2026-12-10 - refresh the cycle setup into the newer kit (TR-001)
 

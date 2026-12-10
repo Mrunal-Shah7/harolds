@@ -37,7 +37,7 @@ order number.
 | S-15 | P | Sign out of the kitchen, then reload `/kitchen` | The roster is shown, not the board | [04](../04-kitchen-display.md) Session |
 | S-16 | P | In `/admin/store` untick "Show 'Order delivery' button", save, open `/`; tick it again and save | Unticked: `/api/v1/store/status` has `deliveryUrl: null` and `/` shows no "Order delivery"; ticked: the button links to the store's delivery page again | [01](../01-menu-storefront.md) Delivery button, [06](../06-admin-menu-store.md) Store timezone and delivery link |
 | S-17 | P | Open an item with two or more customization sections in `/admin/menu` | "Customization sections" lists the ticked sections numbered in order, with arrows; unticked groups below | [06](../06-admin-menu-store.md) Section order per item |
-| S-18 | P | Open `/admin/reports` | From and to are today's date in the store's timezone, which the page names | [07](../07-admin-orders-money.md) Reports |
+| S-18 | P | Open `/admin/reports`; tap a bar of the "Last 7 days" graph; tap outside it | From and to are today's date in the store's timezone, which the page names; seven bars end with "Today"; the tap shows that day's orders and sales, and tapping outside closes it; at 375 px the graph fits without sideways scrolling | [07](../07-admin-orders-money.md) Reports, Last 7 days graph |
 
 ## YOU
 

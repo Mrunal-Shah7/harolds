@@ -66,9 +66,9 @@ function emptyDay(date: string): SalesDayRow {
 }
 
 /**
- * Inclusive store-local calendar dates. Paid money is attributed on paidAt's
- * store-local date; unpaid cancelled/abandoned orders on createdAt so they
- * remain visible rather than disappearing from the report.
+ * Inclusive store-local calendar dates. Only paid orders count (change 004, TR-021): each is
+ * attributed to its paidAt's store-local date. Unpaid checkouts (awaiting payment, abandoned,
+ * cancelled before payment) are left out, so "Orders · paid in range" means what it says.
  */
 export async function salesReport(args: {
   fromDate: string;
@@ -86,14 +86,11 @@ export async function salesReport(args: {
   const toUtc = to.toUTC().toJSDate();
 
   const orders = await prisma.order.findMany({
-    where: {
-      OR: [{ paidAt: { gte: fromUtc, lt: toUtc } }, { paidAt: null, createdAt: { gte: fromUtc, lt: toUtc } }],
-    },
+    where: { paidAt: { gte: fromUtc, lt: toUtc } },
     select: {
       id: true,
       status: true,
       paidAt: true,
-      createdAt: true,
       subtotalCents: true,
       totalCents: true,
       taxCents: true,
@@ -114,26 +111,24 @@ export async function salesReport(args: {
   const itemMap = new Map<string, ItemSalesRow>();
 
   for (const order of orders) {
-    const instant = order.paidAt ?? order.createdAt;
-    const date = DateTime.fromJSDate(instant, { zone: "utc" }).setZone(zone).toISODate();
+    if (!order.paidAt) continue; // the query selects paid orders only; this narrows the type
+    const date = DateTime.fromJSDate(order.paidAt, { zone: "utc" }).setZone(zone).toISODate();
     if (!date || !byDay.has(date)) continue;
     const day = byDay.get(date)!;
     day.orderCount += 1;
     day.countsByStatus[order.status] = (day.countsByStatus[order.status] ?? 0) + 1;
-    if (order.paidAt) {
-      // Gross is food + tax. `order.totalCents` also carries the tip, so it is not the right
-      // base here — subtotal + tax is computed from the two stored components instead.
-      day.grossSalesCents += order.subtotalCents + order.taxCents;
-      day.taxCollectedCents += order.taxCents;
-      day.tipsCollectedCents += order.tipCents;
-      day.refundsIssuedCents += order.refundedCents;
-      day.netCents += order.subtotalCents;
-      for (const line of order.lines) {
-        const prev = itemMap.get(line.itemName) ?? { itemName: line.itemName, quantity: 0, lineTotalCents: 0 };
-        prev.quantity += line.quantity;
-        prev.lineTotalCents += line.lineTotalCents;
-        itemMap.set(line.itemName, prev);
-      }
+    // Gross is food + tax. `order.totalCents` also carries the tip, so it is not the right
+    // base here — subtotal + tax is computed from the two stored components instead.
+    day.grossSalesCents += order.subtotalCents + order.taxCents;
+    day.taxCollectedCents += order.taxCents;
+    day.tipsCollectedCents += order.tipCents;
+    day.refundsIssuedCents += order.refundedCents;
+    day.netCents += order.subtotalCents;
+    for (const line of order.lines) {
+      const prev = itemMap.get(line.itemName) ?? { itemName: line.itemName, quantity: 0, lineTotalCents: 0 };
+      prev.quantity += line.quantity;
+      prev.lineTotalCents += line.lineTotalCents;
+      itemMap.set(line.itemName, prev);
     }
   }
 

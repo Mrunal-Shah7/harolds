@@ -104,6 +104,36 @@ async function enginePaidOrder(args: { quantity: number; tipCents: number; paidA
   return order;
 }
 
+/** A minimal order for counting tests: no lines, no money. Unpaid when `paidAt` is omitted. */
+async function rawOrder(args: { status: OrderStatus; paidAt?: Date; createdAt?: Date }) {
+  const key = `${PREFIX}${Math.random().toString(16).slice(2)}`;
+  return prisma.order.create({
+    data: {
+      orderNumber: args.paidAt ? `HC-R-${key.slice(-6)}` : null,
+      orderSequence: sequence++,
+      businessDate: new Date("2099-09-01T00:00:00.000Z"),
+      customerFirstName: "Pat",
+      customerLastName: "Report",
+      customerPhone: "+17085550999",
+      customerEmail: "s8rep@example.com",
+      subtotalCents: 0,
+      taxCents: 0,
+      tipCents: 0,
+      totalCents: 0,
+      refundedCents: 0,
+      taxRateBps: 0,
+      taxAppliedPreDiscount: true,
+      paymentStatus: args.paidAt ? PaymentStatus.CAPTURED : PaymentStatus.PENDING,
+      status: args.status,
+      paidAt: args.paidAt ?? null,
+      createdAt: args.createdAt ?? args.paidAt,
+      lookupToken: key,
+      clientIdempotencyKey: key,
+      cartFingerprint: key,
+    },
+  });
+}
+
 before(async () => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -180,6 +210,47 @@ describe("sales report", () => {
     for (const order of orders) {
       assertOrderMoney(order);
     }
+  });
+
+  // Change 004 / TR-021: the Orders tile is labelled "paid in range", so unpaid checkouts
+  // (awaiting payment, abandoned, cancelled before payment) must not be counted.
+  it("counts only paid orders", async () => {
+    if (!dbAvailable) return;
+    const day = "2099-09-10";
+    await rawOrder({ status: OrderStatus.PAID, paidAt: new Date(`${day}T18:00:00.000Z`) });
+    await rawOrder({ status: OrderStatus.AWAITING_PAYMENT, createdAt: new Date(`${day}T18:05:00.000Z`) });
+    await rawOrder({ status: OrderStatus.ABANDONED, createdAt: new Date(`${day}T18:10:00.000Z`) });
+    await rawOrder({ status: OrderStatus.CANCELLED, createdAt: new Date(`${day}T18:15:00.000Z`) });
+    const report = await salesReport({ fromDate: day, toDate: day, timeZone: "America/Chicago" });
+    assert.equal(report.totals.orderCount, 1);
+    assert.equal(report.totals.countsByStatus[OrderStatus.PAID], 1);
+    assert.equal(report.totals.countsByStatus[OrderStatus.AWAITING_PAYMENT], 0);
+    assert.equal(report.totals.countsByStatus[OrderStatus.ABANDONED], 0);
+    assert.equal(report.totals.countsByStatus[OrderStatus.CANCELLED], 0);
+    assert.match(salesReportToCsv(report), new RegExp(`${day},1,`));
+  });
+
+  it("attributes an order paid at 23:30 store time to that store day", async () => {
+    if (!dbAvailable) return;
+    // 2099-09-12T04:30Z is 23:30 on 2099-09-11 in Chicago (CDT, UTC-5).
+    await rawOrder({ status: OrderStatus.PAID, paidAt: new Date("2099-09-12T04:30:00.000Z") });
+    const report = await salesReport({ fromDate: "2099-09-11", toDate: "2099-09-12", timeZone: "America/Chicago" });
+    assert.equal(report.days.find((d) => d.date === "2099-09-11")?.orderCount, 1);
+    assert.equal(report.days.find((d) => d.date === "2099-09-12")?.orderCount, 0);
+  });
+
+  it("totals equal the sum of the days over seven days", async () => {
+    if (!dbAvailable) return;
+    await rawOrder({ status: OrderStatus.PAID, paidAt: new Date("2099-09-20T17:00:00.000Z") });
+    await rawOrder({ status: OrderStatus.PAID, paidAt: new Date("2099-09-22T17:00:00.000Z") });
+    await rawOrder({ status: OrderStatus.ABANDONED, createdAt: new Date("2099-09-22T17:30:00.000Z") });
+    const report = await salesReport({ fromDate: "2099-09-20", toDate: "2099-09-26", timeZone: "America/Chicago" });
+    assert.equal(report.days.length, 7);
+    assert.equal(report.totals.orderCount, 2);
+    assert.equal(
+      report.days.reduce((sum, d) => sum + d.orderCount, 0),
+      report.totals.orderCount,
+    );
   });
 
   it("rejects a refund above the remaining ceiling", () => {

@@ -4032,6 +4032,163 @@ select[multiple] {
   color: var(--ink-muted);
   font-weight: 600;
 }
+/* Change 004: Reports → Last 7 days. Seven HTML bars; the tallest sets the scale. */
+.adm-chart-section {
+  margin-bottom: 28px;
+}
+.adm-chart {
+  position: relative; /* keeps the visually hidden data table inside the graph box */
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  padding: 16px 16px 12px;
+  margin-top: 12px;
+}
+.adm-chart-loading {
+  height: 236px;
+  background: var(--paper-sunk);
+}
+.adm-chart-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(28px, 1fr));
+  gap: 8px;
+}
+.adm-chart-col {
+  position: relative;
+  min-width: 0;
+}
+.adm-chart-hit {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--r-md);
+}
+.adm-chart-hit:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.adm-chart-count {
+  font-family: var(--font-mono);
+  font-size: var(--body-sm);
+  text-align: center;
+  height: 18px;
+}
+.adm-chart-track {
+  height: 160px;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 2px solid var(--line-strong);
+  /* Two faint gridlines, at the top (the tallest day) and halfway. */
+  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 100% 50%;
+}
+.adm-chart-bar {
+  display: block;
+  width: 100%;
+  background: var(--brand);
+  border-radius: 4px 4px 0 0;
+  transition: background var(--t-fast) var(--ease);
+}
+.adm-chart-bar.is-zero {
+  height: 0 !important;
+}
+.adm-chart-hit.is-today .adm-chart-bar {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.adm-chart-hit.is-selected .adm-chart-bar,
+.adm-chart-hit:hover .adm-chart-bar {
+  background: var(--brand-hover);
+}
+.adm-chart-label {
+  font-size: var(--body-sm);
+  color: var(--ink-muted);
+  text-align: center;
+  line-height: 1.2;
+}
+.adm-chart-hit.is-today .adm-chart-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+.adm-chart-panel {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--body-sm);
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+}
+/* Keep the panel inside the graph at both ends. */
+.adm-chart-col:first-child .adm-chart-panel {
+  left: 0;
+  transform: none;
+}
+.adm-chart-col:last-child .adm-chart-panel {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.adm-chart-summary {
+  margin: 12px 0 0;
+  font-size: var(--body-sm);
+  color: var(--ink-muted);
+}
+@media (max-width: 767px) {
+  /* Seven 28 px bars need ~214 px: the graph uses the main column's side padding on phones. */
+  .adm-chart {
+    margin-inline: -12px;
+    padding: 12px 8px 10px;
+  }
+  .adm-chart-bars {
+    gap: 3px;
+  }
+  .adm-chart-track {
+    height: 140px;
+  }
+  .adm-chart-label {
+    font-size: 11px;
+  }
+  /* A 220 px panel next to a 30 px bar would spill out of the graph: on phones it spans the
+     graph's top instead of following the bar. */
+  .adm-chart-col {
+    position: static;
+  }
+  .adm-chart .adm-chart-col .adm-chart-panel {
+    top: 6px;
+    bottom: auto;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+  /* Weekday above the date on narrow screens so the labels never collide. */
+  .adm-chart-wd,
+  .adm-chart-dd {
+    display: block;
+  }
+}
+
 </style>
 <style>
 /* =============================================================================
@@ -5939,6 +6096,24 @@ select[multiple] {
               store &mdash; and refunds are reported on their own and never move either figure.
               Dates are store days in America/Chicago.
             </p>
+            <!-- Change 004: always the last 7 store days, independent of the From/To report below.
+                 Data invented; "Sat 5" is shown selected with its tap/hover panel. -->
+            <section class="adm-chart-section" aria-labelledby="dz-last-7-days">
+              <h2 id="dz-last-7-days">Last 7 days</h2>
+              <p class="adm-muted">Paid orders each day, in America/Chicago.</p>
+              <div class="adm-chart">
+              <ol class="adm-chart-bars" role="list" aria-label="Paid orders per day, last 7 days">
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit" aria-label="Fri, Dec 4 · 18 orders · $271.40 sales"><span class="adm-chart-count" aria-hidden="true">18</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar" style="height:58%"></span></span><span class="adm-chart-label" aria-hidden="true"><span class="adm-chart-wd">Fri</span> <span class="adm-chart-dd">4</span></span></button></li>
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit is-selected" aria-label="Sat, Dec 5 · 31 orders · $512.85 sales"><span class="adm-chart-count" aria-hidden="true">31</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar" style="height:100%"></span></span><span class="adm-chart-label" aria-hidden="true"><span class="adm-chart-wd">Sat</span> <span class="adm-chart-dd">5</span></span></button><div class="adm-chart-panel" role="status">Sat, Dec 5 · 31 orders · $512.85 sales</div></li>
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit" aria-label="Sun, Dec 6 · 27 orders · $448.10 sales"><span class="adm-chart-count" aria-hidden="true">27</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar" style="height:87%"></span></span><span class="adm-chart-label" aria-hidden="true"><span class="adm-chart-wd">Sun</span> <span class="adm-chart-dd">6</span></span></button></li>
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit" aria-label="Mon, Dec 7 · 9 orders · $131.22 sales"><span class="adm-chart-count" aria-hidden="true">9</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar" style="height:29%"></span></span><span class="adm-chart-label" aria-hidden="true"><span class="adm-chart-wd">Mon</span> <span class="adm-chart-dd">7</span></span></button></li>
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit" aria-label="Tue, Dec 8 · 0 orders · $0.00 sales"><span class="adm-chart-count" aria-hidden="true">0</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar is-zero" style="height:0%"></span></span><span class="adm-chart-label" aria-hidden="true"><span class="adm-chart-wd">Tue</span> <span class="adm-chart-dd">8</span></span></button></li>
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit" aria-label="Wed, Dec 9 · 14 orders · $203.96 sales"><span class="adm-chart-count" aria-hidden="true">14</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar" style="height:45%"></span></span><span class="adm-chart-label" aria-hidden="true"><span class="adm-chart-wd">Wed</span> <span class="adm-chart-dd">9</span></span></button></li>
+                <li class="adm-chart-col"><button type="button" class="adm-chart-hit is-today" aria-label="Thu, Dec 10 · 11 orders · $167.31 sales"><span class="adm-chart-count" aria-hidden="true">11</span><span class="adm-chart-track" aria-hidden="true"><span class="adm-chart-bar" style="height:35%"></span></span><span class="adm-chart-label" aria-hidden="true">Today</span></button></li>
+              </ol>
+              <p class="adm-chart-summary">110 orders in the last 7 days · busiest: Sat, Dec 5 (31)</p>
+              </div>
+            </section>
             <div class="adm-toolbar">
               <label class="adm-field">From<input type="date" value="2026-08-28"></label>
               <label class="adm-field">To<input type="date" value="2026-08-28"></label>

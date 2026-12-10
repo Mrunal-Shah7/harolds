@@ -17,6 +17,7 @@ import {
 } from "@/components/admin/AdminSkeletons";
 import { formatStoreDateTime, storeTodayIso, US_TIMEZONES } from "@/lib/admin-format";
 import { SeoView } from "@/components/admin/SeoView";
+import { OrdersPerDayChart } from "@/components/admin/OrdersPerDayChart";
 
 type Flash = { kind: "ok" | "err"; text: string } | null;
 
@@ -2259,6 +2260,12 @@ function ReportsView({ timezone }: { timezone: string }) {
         in {timezone}.
       </p>
       <FlashBar flash={flash} />
+      {/* Change 004: always the last 7 store days, independent of the From/To report below. */}
+      <section className="adm-chart-section" aria-labelledby="last-7-days">
+        <h2 id="last-7-days">Last 7 days</h2>
+        <p className="adm-muted">Paid orders each day, in {timezone}.</p>
+        <OrdersPerDayChart timezone={timezone} />
+      </section>
       <div className="adm-toolbar">
         <label className="adm-field">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="adm-field">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
