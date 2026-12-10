@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-local-safe",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:EMAIL_API_KEY = 'disabled-local-run'; $env:SENTRY_DSN = 'disabled'; npx -y pnpm@9.15.0 dev"
+      ],
+      "port": 3000
+    }
+  ]
+}
