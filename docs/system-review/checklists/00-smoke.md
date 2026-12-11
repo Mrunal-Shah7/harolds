@@ -1,6 +1,6 @@
 # Smoke checklist
 
-_2026-11-19, rows S-16 to S-18 added 2026-12-10. A quick pass over the whole product on a local server: health, the storefront, a sandbox order through
+_2026-11-19, rows S-16 to S-18 added 2026-12-10, S-19 2026-12-11. A quick pass over the whole product on a local server: health, the storefront, a sandbox order through
 the kitchen, admin, SEO and sign-out. About 20 minutes. Last run: [2026-12-10](../../runs/2026-12-10-smoke.md) (partial); last full run
 [2026-11-19](../../runs/2026-11-19-smoke.md)._
 
@@ -31,7 +31,8 @@ order number.
 | S-09 | P | Move the order to in progress, then ready, then picked up | Each step moves the ticket; after picked up it leaves the board; `OrderStatusEvent` has three rows for it | [04](../04-kitchen-display.md) Actions |
 | S-10 | A | `curl` the print poll with a wrong secret | HTTP 401 with no serial in the body | [05](../05-printing.md) Rules |
 | S-11 | P | Sign in at `/admin/signin` as the test manager; mark one item sold out; check `/menu`; mark it available again | The item shows as sold out on `/menu` after the change, and orderable again after the undo | [06](../06-admin-menu-store.md) Items, Loading and caching |
-| S-12 | P | In `/admin/orders` open the test order and refund the full amount | The order shows refunded; `refundedCents` equals `totalCents` | [07](../07-admin-orders-money.md) Refund |
+| S-12 | P | In `/admin/orders` tap the test order's row to open it, and refund the full amount from the open order | While it runs the list's controls are disabled; afterwards the row and the open order show refunded with $0.00 remaining; `refundedCents` equals `totalCents` | [07](../07-admin-orders-money.md) Refund, Open in place |
+| S-19 | P | In `/admin/orders` search a name, choose "Refunded", go to page 2 if there is one, then refresh and press Back; open the page at 375 px | Search, filter and page come back after refresh and Back; rows show full phone and email; at 375 px orders are cards with no sideways scroll | [07](../07-admin-orders-money.md) Orders |
 | S-13 | A | `curl` `/robots.txt` and `/sitemap.xml` | Both 200; the sitemap lists `/` and `/menu` | [08](../08-seo.md) Who uses it |
 | S-14 | P | Sign out of admin, then open `/admin/orders` | The sign-in page is shown; the orders list is not | [09](../09-platform.md) Admin sign-in |
 | S-15 | P | Sign out of the kitchen, then reload `/kitchen` | The roster is shown, not the board | [04](../04-kitchen-display.md) Session |

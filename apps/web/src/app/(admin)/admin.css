@@ -379,8 +379,15 @@ table.adm th.num,
 .adm-cards {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, …): a plain 1fr will not shrink below its content, which pushed tiles off a phone
+     screen (TR-022, fixed in change 003). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 24px;
+}
+@media (max-width: 599px) {
+  .adm-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (min-width: 1024px) {
   .kpis,
@@ -582,6 +589,132 @@ table.adm th.num,
   border: 1px solid var(--line);
   margin-bottom: 12px;
 }
+/* Change 003: Orders — every paid order, a table at ≥ 1024 px, cards below; an order opens in place. */
+.adm-orders-count {
+  margin: 0 0 8px;
+}
+.adm-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.adm-orders-head {
+  display: none;
+}
+.adm-orders-item + .adm-orders-item {
+  border-top: 1px solid var(--line);
+}
+.adm-ol-row {
+  display: grid;
+  /* Card below 1024 px: number and total on one line (number, status and total do not fit at
+     375 px), then the status and one fact per line. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "num total"
+    "status status"
+    "name name"
+    "placed placed"
+    "phone phone"
+    "email email"
+    "items items";
+  align-items: center;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-size: var(--body-sm);
+  color: var(--ink);
+}
+.adm-ol-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.adm-ol-row[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.adm-orders-item.is-open > .adm-ol-row {
+  background: var(--brand-tint);
+}
+.adm-ol-num { grid-area: num; }
+.adm-ol-num .chip { white-space: nowrap; }
+.adm-ol-status { grid-area: status; min-width: 0; }
+.adm-ol-total { grid-area: total; text-align: right; white-space: nowrap; }
+.adm-ol-name { grid-area: name; font-weight: 700; }
+.adm-ol-placed { grid-area: placed; color: var(--ink-muted); }
+.adm-ol-phone { grid-area: phone; }
+.adm-ol-email { grid-area: email; overflow-wrap: anywhere; }
+.adm-ol-items { grid-area: items; color: var(--ink-muted); }
+.adm-ol-unpaid {
+  margin-left: 6px;
+}
+.adm-wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+.adm-ol-panel {
+  padding: 16px 14px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-sunk);
+}
+.adm-ol-close {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.adm-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+  font-size: var(--body-sm);
+}
+@media (min-width: 1024px) {
+  .adm-orders-head,
+  .adm-ol-row {
+    display: grid;
+    /* Must fit the admin column (~880 px at the container's widest): text columns shrink and wrap. */
+    grid-template-columns:
+      100px minmax(0, 1fr) minmax(0, 0.9fr) 112px minmax(0, 1.6fr) minmax(0, 1.2fr) 92px 72px;
+    grid-template-areas: none;
+    gap: 10px;
+    align-items: center;
+  }
+  .adm-orders-head {
+    padding: 10px 14px;
+    font-size: var(--label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--line);
+  }
+  .adm-ol-num,
+  .adm-ol-status,
+  .adm-ol-total,
+  .adm-ol-name,
+  .adm-ol-placed,
+  .adm-ol-phone,
+  .adm-ol-email,
+  .adm-ol-items {
+    grid-area: auto;
+  }
+  .adm-ol-placed {
+    text-align: left;
+  }
+  .adm-ol-name {
+    font-weight: 400;
+  }
+  /* Items: two lines at most in the table; the open order lists them all. */
+  .adm-ol-items {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 /* Change 004: Reports → Last 7 days. Seven HTML bars; the tallest sets the scale. */
 .adm-chart-section {
   margin-bottom: 28px;

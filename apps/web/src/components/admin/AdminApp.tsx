@@ -2,8 +2,8 @@
 
 // SPRINT-8 / SPRINT-18.3 / SPRINT-19: admin application shell and screens — role nav, dense tables, confirmation.
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { formatCents } from "@harolds/pricing";
 import { adminApi } from "@/components/admin/admin-api";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -18,6 +18,12 @@ import {
 import { formatStoreDateTime, storeTodayIso, US_TIMEZONES } from "@/lib/admin-format";
 import { SeoView } from "@/components/admin/SeoView";
 import { OrdersPerDayChart } from "@/components/admin/OrdersPerDayChart";
+import {
+  ORDER_STATUS_FILTERS,
+  ordersQueryToSearch,
+  parseOrdersQuery,
+  type OrdersQuery,
+} from "@/lib/admin-orders-query";
 
 type Flash = { kind: "ok" | "err"; text: string } | null;
 
@@ -55,8 +61,12 @@ export function AdminApp() {
       {section === "modifiers" && !id && <ModifiersView />}
       {section === "modifiers" && id && <GroupView id={id} />}
       {section === "store" && <StoreView role={user.role} />}
-      {section === "orders" && !id && <OrdersView timezone={timezone} />}
-      {section === "orders" && id && <OrderDetailView id={id} timezone={timezone} />}
+      {section === "orders" && !id && (
+        <Suspense fallback={<AdminTableSkeleton rows={10} cols={8} />}>
+          <OrdersView timezone={timezone} />
+        </Suspense>
+      )}
+      {section === "orders" && id && <OrderDetail id={id} timezone={timezone} embedded={false} />}
       {section === "reports" && <ReportsView key={timezone} timezone={timezone} />}
       {section === "jobs" && <JobsView />}
       {section === "staff" && user.role === "OWNER" && <StaffView />}
@@ -1891,91 +1901,312 @@ function HoursEditor({
   );
 }
 
+type OrdersListResponse = {
+  orders: Array<Record<string, unknown>>;
+  page: number;
+  pageSize: number;
+  total: number;
+  pageCount: number;
+};
+
+/**
+ * Change 003 (TR-019): every paid order, newest first, 25 a page, full contacts and items; an order opens in
+ * place with its full view and actions. The address (`?page=&status=&q=`) defines the list, so refresh, Back
+ * and Forward return to the same view. Wrapped in <Suspense> by the section switch (useSearchParams).
+ */
 function OrdersView({ timezone }: { timezone: string }) {
-  const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const query = useMemo(() => parseOrdersQuery(searchParams), [searchParams]);
+  const canonical = ordersQueryToSearch(query);
+  const [data, setData] = useState<OrdersListResponse | null>(null);
+  const [loading, setLoading] = useState(true);
   const [flash, setFlash] = useFlash();
-  const load = useCallback(() => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (status) p.set("status", status);
-    adminApi<{ orders: Array<Record<string, unknown>> }>(`/api/internal/admin/orders?${p}`)
-      .then((d) => setRows(d.orders))
-      .catch((e: unknown) => setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" }))
-      .finally(() => setLoaded(true));
-  }, [q, status, setFlash]);
+  const [draft, setDraft] = useState(query.q ?? "");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const go = useCallback(
+    (next: OrdersQuery, mode: "push" | "replace") => {
+      const search = ordersQueryToSearch(next);
+      const url = search ? `${pathname}?${search}` : pathname;
+      if (mode === "push") router.push(url);
+      else router.replace(url);
+    },
+    [pathname, router],
+  );
+
+  // Back/Forward change the address: the search box follows it, and any open order closes.
   useEffect(() => {
-    load();
-  }, [load]);
-  // §12: skeleton on the first load only.
-  if (!loaded) return <AdminTableSkeleton rows={10} cols={7} />;
+    setDraft(query.q ?? "");
+  }, [query.q]);
+  useEffect(() => {
+    setOpenId(null);
+  }, [canonical]);
+
+  // A non-canonical address (`?page=abc`, `?page=1`, unknown status) is rewritten once to its canonical form.
+  useEffect(() => {
+    if (searchParams.toString() !== canonical) go(query, "replace");
+  }, [searchParams, canonical, query, go]);
+
+  // One load per address; a newer load aborts the older one, so a late response is dropped.
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    adminApi<OrdersListResponse>(`/api/internal/admin/orders?${canonical}`, { signal: controller.signal })
+      .then((d) => {
+        setData(d);
+        // The server clamps a page past the end; correct the address to the page it served.
+        if (d.page !== query.page) go({ ...query, page: d.page }, "replace");
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+    // `query` and `go` follow `canonical`; loading again on their identity would double-fetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canonical]);
+
+  const patchRow = useCallback((order: Record<string, unknown>) => {
+    setData((d) =>
+      d
+        ? {
+            ...d,
+            orders: d.orders.map((o) =>
+              o.id === order.id
+                ? {
+                    ...o,
+                    status: order.status,
+                    paymentStatus: order.paymentStatus,
+                    refundedCents: order.refundedCents,
+                    reservedRefundCents: order.reservedRefundCents,
+                    remainingRefundableCents: order.remainingRefundableCents,
+                  }
+                : o,
+            ),
+          }
+        : d,
+    );
+  }, []);
+
+  const toggle = (id: string) => {
+    if (busy) return;
+    setOpenId((prev) => (prev === id ? null : id));
+  };
+
+  // §12: skeleton on the first load only; later loads keep the rows and show a thin line.
+  if (!data) return <AdminTableSkeleton rows={10} cols={8} />;
+
+  const empty =
+    data.total === 0
+      ? query.q
+        ? `No orders match "${query.q}".`
+        : query.status
+          ? "No orders with this status."
+          : "No paid orders yet."
+      : null;
 
   return (
     <>
       <h1 className="adm-h1">Orders</h1>
-      <p className="adm-lead">Today in {timezone} by default. Phones are redacted here.</p>
+      <p className="adm-lead">Every paid order, newest first. Open an order to see its details and actions.</p>
       <FlashBar flash={flash} />
-      <div className="adm-toolbar">
-        <label className="adm-field">Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="number, name, phone" /></label>
+      <form
+        className="adm-toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) go({ page: 1, status: query.status, q: draft.trim() || undefined }, "replace");
+        }}
+      >
+        <label className="adm-field">
+          Search
+          <input
+            value={draft}
+            disabled={busy}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="number, name, phone, email"
+            maxLength={100}
+          />
+        </label>
+        <button type="submit" className="adm-btn" disabled={busy}>Search</button>
+        {query.q ? (
+          <button
+            type="button"
+            className="adm-btn adm-btn-ghost"
+            disabled={busy}
+            onClick={() => go({ page: 1, status: query.status }, "replace")}
+          >
+            Clear search
+          </button>
+        ) : null}
         <label className="adm-field">
           Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All</option>
-            {["PAID", "PRINTED", "IN_PROGRESS", "READY", "PICKED_UP", "CANCELLED", "REFUNDED", "AWAITING_PAYMENT"].map((s) => (
-              <option key={s} value={s}>{s}</option>
+          <select
+            value={query.status ? query.status.toLowerCase() : ""}
+            disabled={busy}
+            onChange={(e) => {
+              const status = parseOrdersQuery(new URLSearchParams({ status: e.target.value })).status;
+              go({ page: 1, status, q: query.q }, "replace");
+            }}
+          >
+            {ORDER_STATUS_FILTERS.map((f) => (
+              <option key={f.value} value={f.value}>{f.label}</option>
             ))}
           </select>
         </label>
-        <button type="button" className="adm-btn" onClick={load}>Filter</button>
-      </div>
-      <div className="adm-table-wrap">
-        <table className="adm-table">
-          <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Status</th><th>Total</th><th>When</th></tr></thead>
-          <tbody>
-            {rows.map((o) => (
-              <tr key={String(o.id)}>
-                <td>
-                  <Link className="adm-link" href={`/admin/orders/${String(o.id)}`}>
-                    <span className="chip">{String(o.orderNumber ?? String(o.id).slice(0, 8))}</span>
-                  </Link>
-                </td>
-                <td>{String(o.customerFirstName)} {String(o.customerLastInitial)}.</td>
-                <td>{String(o.customerPhoneRedacted)}</td>
-                <td><StatusBadge status={String(o.status)} /></td>
-                <td className="adm-money">{money(Number(o.totalCents))}</td>
-                <td>{formatStoreDateTime(String(o.createdAt), timezone)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      </form>
+      <p className="adm-muted adm-orders-count">
+        {data.total === 1 ? "1 order" : `${data.total} orders`}
+        {loading ? " · Loading…" : ""}
+      </p>
+      {empty ? (
+        <p className="adm-muted">{empty}</p>
+      ) : (
+        <ul className="adm-orders">
+          <li className="adm-orders-head" aria-hidden="true">
+            <span>Order</span><span>Placed</span><span>Customer</span><span>Phone</span><span>Email</span>
+            <span>Items</span><span>Status</span><span className="adm-money">Total</span>
+          </li>
+          {data.orders.map((o) => {
+            const id = String(o.id);
+            const open = openId === id;
+            const phone = String(o.customerPhone ?? "");
+            const email = String(o.customerEmail ?? "");
+            const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+            return (
+              <li key={id} className={open ? "adm-orders-item is-open" : "adm-orders-item"}>
+                <div
+                  className="adm-ol-row"
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={open}
+                  aria-controls={`order-panel-${id}`}
+                  aria-disabled={busy || undefined}
+                  onClick={() => toggle(id)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggle(id);
+                    }
+                  }}
+                >
+                  <span className="adm-ol-num"><span className="chip">{o.orderNumber ? String(o.orderNumber) : "—"}</span></span>
+                  <span className="adm-ol-placed">{formatStoreDateTime(String(o.createdAt), timezone)}</span>
+                  <span className="adm-ol-name">{String(o.customerFirstName)} {String(o.customerLastName)}</span>
+                  <span className="adm-ol-phone">
+                    {phone ? <a className="adm-link" href={`tel:${phone}`} onClick={stop} onKeyDown={stop}>{phone}</a> : "—"}
+                  </span>
+                  <span className="adm-ol-email">
+                    {email ? <a className="adm-link" href={`mailto:${email}`} onClick={stop} onKeyDown={stop}>{email}</a> : "—"}
+                  </span>
+                  <span className="adm-ol-items">{String(o.itemsLine ?? "") || "—"}</span>
+                  <span className="adm-ol-status"><StatusBadge status={String(o.status)} /></span>
+                  <span className="adm-ol-total adm-money">
+                    {money(Number(o.totalCents))}
+                    {o.paidAt ? null : <span className="badge badge-neutral adm-ol-unpaid">Not paid</span>}
+                  </span>
+                </div>
+                {open ? (
+                  <div id={`order-panel-${id}`} className="adm-ol-panel">
+                    <OrderDetail
+                      id={id}
+                      timezone={timezone}
+                      embedded
+                      onChanged={patchRow}
+                      onBusyChange={setBusy}
+                      onClose={() => setOpenId(null)}
+                    />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {data.pageCount > 1 ? (
+        <nav className="adm-pager" aria-label="Pages">
+          <button
+            type="button"
+            className="adm-btn adm-btn-ghost"
+            disabled={busy || data.page <= 1}
+            onClick={() => go({ ...query, page: data.page - 1 }, "push")}
+          >
+            Previous
+          </button>
+          <span>Page {data.page} of {data.pageCount}</span>
+          <button
+            type="button"
+            className="adm-btn adm-btn-ghost"
+            disabled={busy || data.page >= data.pageCount}
+            onClick={() => go({ ...query, page: data.page + 1 }, "push")}
+          >
+            Next
+          </button>
+        </nav>
+      ) : null}
     </>
   );
 }
 
-function OrderDetailView({ id, timezone }: { id: string; timezone: string }) {
+/**
+ * Change 003: one order's full view, used both on its own page (`/admin/orders/<id>`) and opened in place in
+ * the orders list (`embedded`). The action handlers and confirm dialogs are shared; embedded mode reports
+ * `busy`, hands the reloaded order to the list after every action (success or failure) and adds a Close button.
+ */
+function OrderDetail({
+  id,
+  timezone,
+  embedded,
+  onChanged,
+  onBusyChange,
+  onClose,
+}: {
+  id: string;
+  timezone: string;
+  embedded: boolean;
+  onChanged?: (order: Record<string, unknown>) => void;
+  onBusyChange?: (busy: boolean) => void;
+  onClose?: () => void;
+}) {
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
   const [flash, setFlash] = useFlash();
   const [confirm, setConfirm] = useState<{ title: string; body: string; run: () => Promise<void> } | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => {
-    adminApi<Record<string, unknown>>(`/api/internal/admin/orders/${id}`).then(setOrder).catch((e: unknown) => setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" }));
+  const load = useCallback(async (): Promise<Record<string, unknown> | null> => {
+    try {
+      const fresh = await adminApi<Record<string, unknown>>(`/api/internal/admin/orders/${id}`);
+      setOrder(fresh);
+      return fresh;
+    } catch (e: unknown) {
+      setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" });
+      return null;
+    }
   }, [id, setFlash]);
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
   if (!order) return <AdminViewSkeleton />;
   const remaining = Number(order.remainingRefundableCents);
+  const phone = String(order.customerPhone ?? "");
+  const email = String(order.customerEmail ?? "");
   return (
     <>
-      <div className="adm-top">
-        <h2>
-          Order <span className="chip" style={{ verticalAlign: "middle" }}>{String(order.orderNumber ?? id.slice(0, 8))}</span>
-        </h2>
-        <StatusBadge status={String(order.status)} />
-      </div>
+      {embedded ? null : (
+        <div className="adm-top">
+          <h2>
+            Order <span className="chip" style={{ verticalAlign: "middle" }}>{String(order.orderNumber ?? id.slice(0, 8))}</span>
+          </h2>
+          <StatusBadge status={String(order.status)} />
+        </div>
+      )}
       <FlashBar flash={flash} />
       {confirm ? (
         <ConfirmDialog
@@ -1989,10 +2220,13 @@ function OrderDetailView({ id, timezone }: { id: string; timezone: string }) {
               await confirm.run();
               setConfirm(null);
               setFlash({ kind: "ok", text: "Done. Reloaded." });
-              load();
             } catch (e) {
               setFlash({ kind: "err", text: e instanceof Error ? e.message : "Failed" });
             } finally {
+              // Reload on success and on failure alike: an unconfirmed refund still reserves money,
+              // and the list row must show the new remaining amount.
+              const fresh = await load();
+              if (fresh) onChanged?.(fresh);
               setBusy(false);
             }
           }}
@@ -2002,8 +2236,8 @@ function OrderDetailView({ id, timezone }: { id: string; timezone: string }) {
         <div className="adm-card">
           <h2>Customer</h2>
           <p>{String(order.customerFirstName)} {String(order.customerLastName)}</p>
-          <p>{String(order.customerPhoneRedacted)}</p>
-          <p>{String(order.customerEmailRedacted)}</p>
+          <p>{phone ? <a className="adm-link" href={`tel:${phone}`}>{phone}</a> : "—"}</p>
+          <p className="adm-wrap-anywhere">{email ? <a className="adm-link" href={`mailto:${email}`}>{email}</a> : "—"}</p>
         </div>
         <div className="adm-card">
           <h2>Money</h2>
@@ -2011,6 +2245,13 @@ function OrderDetailView({ id, timezone }: { id: string; timezone: string }) {
           <p>Tax {money(Number(order.taxCents))} ({Number(order.taxRateBps)} bps)</p>
           <p>Tip {money(Number(order.tipCents))}</p>
           <p><strong>Total {money(Number(order.totalCents))}</strong></p>
+          {/* NMI sales record the brand but usually no last four: show whatever is known. */}
+          {order.cardBrand || order.cardLast4 ? (
+            <p>
+              Card{order.cardBrand ? ` ${String(order.cardBrand)}` : ""}
+              {order.cardLast4 ? ` •••• ${String(order.cardLast4)}` : ""}
+            </p>
+          ) : null}
           <p>Refunded {money(Number(order.refundedCents))} · remaining {money(remaining)}</p>
           {Number(order.reservedRefundCents ?? 0) > 0 ? (
             <p className="adm-muted">
@@ -2223,6 +2464,13 @@ function OrderDetailView({ id, timezone }: { id: string; timezone: string }) {
         </label>
         <label className="adm-field adm-form-wide">Reason<input name="reason" required minLength={3} /></label>
       </AdminForm>
+      {embedded ? (
+        <div className="adm-ol-close">
+          <button type="button" className="adm-btn adm-btn-ghost" disabled={busy} onClick={onClose}>
+            Close
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }
