@@ -1,6 +1,7 @@
 # Build note: orders-per-day graph in Reports (TR-020, TR-021)
 
-Branch `feature/tr-020-reports-orders-graph`, from `master` (`609f373`). Built 2026-12-11.
+Branch `feature/tr-020-reports-orders-graph`, from `master` (`609f373`). Built 2026-12-11. Merged into `master` locally
+without a pull request, on the owner's word (merge `d682b2f`).
 
 ## Problem
 

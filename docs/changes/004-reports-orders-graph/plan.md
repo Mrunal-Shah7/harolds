@@ -1,6 +1,6 @@
 # Plan: orders-per-day graph in Reports
 
-**Status:** Built
+**Status:** Merged (merge `d682b2f`, no pull request, owner's word)
 **Triage:** [TR-020](../../triage.md), [TR-021](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/tr-020-reports-orders-graph` from `master`
 **EGM review:** skipped (owner, 2026-12-10): owner chose to run EGM on plan 003 only
 

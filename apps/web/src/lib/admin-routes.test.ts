@@ -28,6 +28,12 @@ describe("admin route policy", () => {
     );
   });
 
+  // Change 003: the orders list and detail now return full customer contacts; staff stay refused.
+  it("keeps the orders list and detail at MANAGER", () => {
+    assert.equal(ADMIN_ROUTE_REGISTRY["GET /api/internal/admin/orders"], "MANAGER");
+    assert.equal(ADMIN_ROUTE_REGISTRY["GET /api/internal/admin/orders/[id]"], "MANAGER");
+  });
+
   it("default-denies an undeclared path key", () => {
     assert.equal(ADMIN_ROUTE_REGISTRY["POST /api/internal/admin/undocumented"], undefined);
   });

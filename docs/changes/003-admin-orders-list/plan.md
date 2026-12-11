@@ -1,6 +1,6 @@
 # Plan: every paid order on one paginated admin list, expandable in place
 
-**Status:** Agreed (engineer, 2026-12-10)
+**Status:** Built
 **Triage:** [TR-019](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/tr-019-admin-orders-list` from `master` (after change 004 is merged; from `feature/tr-020-reports-orders-graph` if it is not yet)
 **EGM review:** plan 2026-12-10: 2 blocker, 15 major, 36 nit; 47 fixed, 0 contested, 1 escalated, 5 declined
 
@@ -197,4 +197,19 @@ reopen `/admin/orders`: the sign-in page shows.
 
 ## Decided while building
 
-None.
+- **Class names:** the plan's `.adm-order*` classes clashed with two existing rules (`.adm-order` in the categories
+  table and `.adm-order-row` in the item's section-order list), which turned the rows into flex boxes. The new
+  list uses `.adm-orders`, `.adm-orders-head`, `.adm-orders-item` and `.adm-ol-*`.
+- **Columns:** the planned widths (about 1,060 px) did not fit the admin column (about 880 px at its widest); the
+  text columns use `minmax(0, …fr)` and wrap: `100px 1fr 0.9fr 112px 1.6fr 1.2fr 92px 72px`.
+- **Phone card:** at 375 px the number, status badge and total did not fit on one line (the badge overlapped the
+  total). The card puts number and total on the first line and the status on the second; the spec's card wording
+  (number, status and total on the first line) is met at wider widths only. Recorded in the build note.
+- **Card line:** NMI sandbox sales store the brand ("visa") but no last four (`Order.cardLast4` null), so a line
+  shown only with a last four would never appear. The line shows whatever is known: "Card visa", "Card visa ••••
+  1111" or "Card •••• 1111".
+- **`.adm-cards` (TR-022):** the open order's Customer/Money/Status cards overflowed a phone, the same cause as
+  TR-022 on Reports (`repeat(2, 1fr)` does not shrink). Fixed here: `repeat(2, minmax(0, 1fr))`, one column below
+  600 px. This also fixes TR-022 and today's order page on a phone.
+- **Design file:** the admin style block gets the new rules appended, as in change 004; it is not re-ported as a
+  whole (it already differs from `admin.css`).

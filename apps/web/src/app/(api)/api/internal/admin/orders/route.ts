@@ -1,7 +1,9 @@
-// SPRINT-8: GET /api/internal/admin/orders — defaults to today in store time.
-import { getStoreConfig, listAdminOrders, todayRange } from "@harolds/db";
+// SPRINT-8 / change 003: GET /api/internal/admin/orders — every paid order, newest first, 25 a page.
+// `?page=&status=&q=` (parseOrdersQuery); the old `from`, `to` and `paymentStatus` parameters are gone.
+import { getStoreConfig, listAdminOrders } from "@harolds/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminAuthError, adminOk } from "@/lib/admin-http";
+import { parseOrdersQuery } from "@/lib/admin-orders-query";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -10,23 +12,9 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const store = await getStoreConfig();
-    const url = new URL(request.url);
-    const range = todayRange(store.timezone);
-    const from = url.searchParams.get("from") ? new Date(url.searchParams.get("from")!) : range.from;
-    const to = url.searchParams.get("to") ? new Date(url.searchParams.get("to")!) : range.to;
-    const rows = await listAdminOrders({
-      from,
-      to,
-      status: url.searchParams.get("status") || undefined,
-      paymentStatus: url.searchParams.get("paymentStatus") || undefined,
-      q: url.searchParams.get("q") || undefined,
-    });
-    return adminOk({
-      timezone: store.timezone,
-      from: from.toISOString(),
-      to: to.toISOString(),
-      orders: rows,
-    });
+    const query = parseOrdersQuery(new URL(request.url).searchParams);
+    const result = await listAdminOrders(query);
+    return adminOk({ timezone: store.timezone, ...result });
   } catch (err) {
     return adminAuthError(err);
   }

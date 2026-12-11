@@ -4189,6 +4189,147 @@ select[multiple] {
   }
 }
 
+/* Change 003 (TR-022): .adm-cards columns may shrink; one column on phones. */
+.adm-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 599px) {
+  .adm-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .kpis,
+  .adm-cards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+/* Change 003: Orders — every paid order, a table at ≥ 1024 px, cards below; an order opens in place. */
+.adm-orders-count {
+  margin: 0 0 8px;
+}
+.adm-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.adm-orders-head {
+  display: none;
+}
+.adm-orders-item + .adm-orders-item {
+  border-top: 1px solid var(--line);
+}
+.adm-ol-row {
+  display: grid;
+  /* Card below 1024 px: number and total on one line (number, status and total do not fit at
+     375 px), then the status and one fact per line. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "num total"
+    "status status"
+    "name name"
+    "placed placed"
+    "phone phone"
+    "email email"
+    "items items";
+  align-items: center;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-size: var(--body-sm);
+  color: var(--ink);
+}
+.adm-ol-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.adm-ol-row[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.adm-orders-item.is-open > .adm-ol-row {
+  background: var(--brand-tint);
+}
+.adm-ol-num { grid-area: num; }
+.adm-ol-num .chip { white-space: nowrap; }
+.adm-ol-status { grid-area: status; min-width: 0; }
+.adm-ol-total { grid-area: total; text-align: right; white-space: nowrap; }
+.adm-ol-name { grid-area: name; font-weight: 700; }
+.adm-ol-placed { grid-area: placed; color: var(--ink-muted); }
+.adm-ol-phone { grid-area: phone; }
+.adm-ol-email { grid-area: email; overflow-wrap: anywhere; }
+.adm-ol-items { grid-area: items; color: var(--ink-muted); }
+.adm-ol-unpaid {
+  margin-left: 6px;
+}
+.adm-wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+.adm-ol-panel {
+  padding: 16px 14px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-sunk);
+}
+.adm-ol-close {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.adm-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+  font-size: var(--body-sm);
+}
+@media (min-width: 1024px) {
+  .adm-orders-head,
+  .adm-ol-row {
+    display: grid;
+    /* Must fit the admin column (~880 px at the container's widest): text columns shrink and wrap. */
+    grid-template-columns:
+      100px minmax(0, 1fr) minmax(0, 0.9fr) 112px minmax(0, 1.6fr) minmax(0, 1.2fr) 92px 72px;
+    grid-template-areas: none;
+    gap: 10px;
+    align-items: center;
+  }
+  .adm-orders-head {
+    padding: 10px 14px;
+    font-size: var(--label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--line);
+  }
+  .adm-ol-num,
+  .adm-ol-status,
+  .adm-ol-total,
+  .adm-ol-name,
+  .adm-ol-placed,
+  .adm-ol-phone,
+  .adm-ol-email,
+  .adm-ol-items {
+    grid-area: auto;
+  }
+  .adm-ol-placed {
+    text-align: left;
+  }
+  .adm-ol-name {
+    font-weight: 400;
+  }
+  /* Items: two lines at most in the table; the open order lists them all. */
+  .adm-ol-items {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 </style>
 <style>
 /* =============================================================================
@@ -5700,28 +5841,111 @@ select[multiple] {
 
           <!-- ---------- ORDERS ---------- -->
           <div class="screen" id="adm-orders">
+            <!-- Change 003: every paid order, newest first, 25 a page; the second order is shown open in place.
+                 Data invented. Below 1024 px the rows become cards. -->
             <h1 class="adm-h1">Orders</h1>
-            <p class="adm-lead">Today in America/Chicago by default. Phones are redacted here.</p>
-            <div class="adm-toolbar">
-              <label class="adm-field">Search<input placeholder="number, name, phone"></label>
-              <label class="adm-field">Status
-                <select><option>All</option><option>PAID</option><option>IN_PROGRESS</option><option>READY</option><option>PICKED_UP</option><option>REFUNDED</option></select>
-              </label>
-              <button type="button" class="adm-btn">Filter</button>
-            </div>
-            <div class="adm-table-wrap">
-              <table class="adm-table">
-                <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Status</th><th>Total</th><th>When</th></tr></thead>
-                <tbody>
-                  <tr onclick="scr('adm','adm-detail')"><td><a class="adm-link"><span class="chip">HC-047</span></a></td><td>Marcus B.</td><td>(708) •••-0192</td><td><span class="badge badge-warn">in progress</span></td><td class="adm-money">$36.53</td><td>Aug 28, 6:18 PM</td></tr>
-                  <tr onclick="scr('adm','adm-detail')"><td><a class="adm-link"><span class="chip">HC-046</span></a></td><td>Denise R.</td><td>(773) •••-0114</td><td><span class="badge badge-warn">in progress</span></td><td class="adm-money">$13.99</td><td>Aug 28, 6:12 PM</td></tr>
-                  <tr onclick="scr('adm','adm-detail')"><td><a class="adm-link"><span class="chip">HC-045</span></a></td><td>Ray T.</td><td>(708) •••-0177</td><td><span class="badge badge-open">ready</span></td><td class="adm-money">$47.21</td><td>Aug 28, 6:04 PM</td></tr>
-                  <tr onclick="scr('adm','adm-detail')"><td><a class="adm-link"><span class="chip">HC-044</span></a></td><td>Tanya W.</td><td>(312) •••-0139</td><td><span class="badge badge-neutral">picked up</span></td><td class="adm-money">$25.47</td><td>Aug 28, 5:51 PM</td></tr>
-                  <tr onclick="scr('adm','adm-detail')"><td><a class="adm-link"><span class="chip">HC-043</span></a></td><td>Andre K.</td><td>(708) •••-0102</td><td><span class="badge badge-neutral">picked up</span></td><td class="adm-money">$22.10</td><td>Aug 28, 5:47 PM</td></tr>
-                  <tr onclick="scr('adm','adm-detail')"><td><a class="adm-link"><span class="chip">HC-042</span></a></td><td>Keisha M.</td><td>(773) •••-0186</td><td><span class="badge badge-danger">refunded</span></td><td class="adm-money">$18.40</td><td>Aug 28, 5:31 PM</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <p class="adm-lead">Every paid order, newest first. Open an order to see its details and actions.</p>
+            <form class="adm-toolbar" onsubmit="return false">
+              <label class="adm-field">Search<input placeholder="number, name, phone, email"></label>
+              <button type="submit" class="adm-btn">Search</button>
+              <label class="adm-field">Status<select><option>All paid</option><option>Paid</option><option>Printed</option><option>In progress</option><option>Ready</option><option>Picked up</option><option>Cancelled</option><option>Refunded</option><option>Awaiting payment</option><option>Abandoned</option></select></label>
+            </form>
+            <p class="adm-muted adm-orders-count">312 orders</p>
+            <ul class="adm-orders">
+              <li class="adm-orders-head" aria-hidden="true"><span>Order</span><span>Placed</span><span>Customer</span><span>Phone</span><span>Email</span><span>Items</span><span>Status</span><span class="adm-money">Total</span></li>
+              <li class="adm-orders-item">
+                <div class="adm-ol-row" role="button" tabindex="0" aria-expanded="false">
+                  <span class="adm-ol-num"><span class="chip">HC-047</span></span>
+                  <span class="adm-ol-placed">Thu, Aug 28, 2026, 6:18 PM CDT</span>
+                  <span class="adm-ol-name">Marcus Bell</span>
+                  <span class="adm-ol-phone"><a class="adm-link">+17085550192</a></span>
+                  <span class="adm-ol-email"><a class="adm-link">marcus.bell@example.com</a></span>
+                  <span class="adm-ol-items">2× 6 wing dinner, 1× Coleslaw</span>
+                  <span class="adm-ol-status"><span class="badge badge-warn">in progress</span></span>
+                  <span class="adm-ol-total adm-money">$36.53</span>
+                </div>
+              </li>
+              <li class="adm-orders-item is-open">
+                <div class="adm-ol-row" role="button" tabindex="0" aria-expanded="true">
+                  <span class="adm-ol-num"><span class="chip">HC-046</span></span>
+                  <span class="adm-ol-placed">Thu, Aug 28, 2026, 6:12 PM CDT</span>
+                  <span class="adm-ol-name">Denise Ruiz</span>
+                  <span class="adm-ol-phone"><a class="adm-link">+17735550114</a></span>
+                  <span class="adm-ol-email"><a class="adm-link">denise.r@example.com</a></span>
+                  <span class="adm-ol-items">1× Half dark dinner</span>
+                  <span class="adm-ol-status"><span class="badge badge-warn">in progress</span></span>
+                  <span class="adm-ol-total adm-money">$13.99</span>
+                </div>
+                <div class="adm-ol-panel">
+                  <div class="adm-cards">
+                    <div class="adm-card"><h2>Customer</h2><p>Denise Ruiz</p><p><a class="adm-link">+17735550114</a></p><p class="adm-wrap-anywhere"><a class="adm-link">denise.r@example.com</a></p></div>
+                    <div class="adm-card"><h2>Money</h2><p>Subtotal $11.49</p><p>Tax $1.16 (1010 bps)</p><p>Tip $1.34</p><p><strong>Total $13.99</strong></p><p>Card visa</p><p>Refunded $0.00 &middot; remaining $13.99</p></div>
+                    <div class="adm-card"><h2>Status</h2><p>IN_PROGRESS / CAPTURED</p><p>Paid Thu Aug 28, 2026 6:12 PM CDT</p><p>Payment &bull;&bull;&bull;4821</p></div>
+                  </div>
+                  <div class="adm-toolbar">
+                    <button type="button" class="adm-btn adm-btn-danger">Full refund $13.99</button>
+                    <button type="button" class="adm-btn adm-btn-warn">Partial refund</button>
+                    <button type="button" class="adm-btn adm-btn-ghost">Cancel</button>
+                    <button type="button" class="adm-btn">Reprint receipt</button>
+                  </div>
+                  <p class="adm-muted">Lines, payment attempts, print and notification jobs, refunds, status history and the manual status correction follow, as on the order page.</p>
+                  <div class="adm-ol-close"><button type="button" class="adm-btn adm-btn-ghost">Close</button></div>
+                </div>
+              </li>
+              <li class="adm-orders-item">
+                <div class="adm-ol-row" role="button" tabindex="0" aria-expanded="false">
+                  <span class="adm-ol-num"><span class="chip">HC-045</span></span>
+                  <span class="adm-ol-placed">Thu, Aug 28, 2026, 6:04 PM CDT</span>
+                  <span class="adm-ol-name">Ray Thompson</span>
+                  <span class="adm-ol-phone"><a class="adm-link">+17085550177</a></span>
+                  <span class="adm-ol-email"><a class="adm-link">ray.t@example.com</a></span>
+                  <span class="adm-ol-items">3× Perch dinner, 2× Fries + 2 more</span>
+                  <span class="adm-ol-status"><span class="badge badge-open">ready</span></span>
+                  <span class="adm-ol-total adm-money">$47.21</span>
+                </div>
+              </li>
+              <li class="adm-orders-item">
+                <div class="adm-ol-row" role="button" tabindex="0" aria-expanded="false">
+                  <span class="adm-ol-num"><span class="chip">HC-044</span></span>
+                  <span class="adm-ol-placed">Thu, Aug 28, 2026, 5:51 PM CDT</span>
+                  <span class="adm-ol-name">Tanya Williams</span>
+                  <span class="adm-ol-phone"><a class="adm-link">+13125550139</a></span>
+                  <span class="adm-ol-email"><a class="adm-link">tanya.w@example.com</a></span>
+                  <span class="adm-ol-items">1× 10 wing dinner, 1× Pizza puff</span>
+                  <span class="adm-ol-status"><span class="badge badge-neutral">picked up</span></span>
+                  <span class="adm-ol-total adm-money">$25.47</span>
+                </div>
+              </li>
+              <li class="adm-orders-item">
+                <div class="adm-ol-row" role="button" tabindex="0" aria-expanded="false">
+                  <span class="adm-ol-num"><span class="chip">HC-043</span></span>
+                  <span class="adm-ol-placed">Thu, Aug 28, 2026, 5:47 PM CDT</span>
+                  <span class="adm-ol-name">Andre Kim</span>
+                  <span class="adm-ol-phone"><a class="adm-link">+17085550102</a></span>
+                  <span class="adm-ol-email"><a class="adm-link">andre.kim@example.com</a></span>
+                  <span class="adm-ol-items">2× Half dark dinner</span>
+                  <span class="adm-ol-status"><span class="badge badge-neutral">picked up</span></span>
+                  <span class="adm-ol-total adm-money">$22.10</span>
+                </div>
+              </li>
+              <li class="adm-orders-item">
+                <div class="adm-ol-row" role="button" tabindex="0" aria-expanded="false">
+                  <span class="adm-ol-num"><span class="chip">—</span></span>
+                  <span class="adm-ol-placed">Thu, Aug 28, 2026, 5:40 PM CDT</span>
+                  <span class="adm-ol-name">Keisha Moore</span>
+                  <span class="adm-ol-phone"><a class="adm-link">+17735550186</a></span>
+                  <span class="adm-ol-email"><a class="adm-link">keisha.m@example.com</a></span>
+                  <span class="adm-ol-items">1× Perch dinner</span>
+                  <span class="adm-ol-status"><span class="badge badge-danger">cancelled</span></span>
+                  <span class="adm-ol-total adm-money">$18.40 <span class="badge badge-neutral adm-ol-unpaid">Not paid</span></span>
+                </div>
+              </li>
+            </ul>
+            <nav class="adm-pager" aria-label="Pages">
+              <button type="button" class="adm-btn adm-btn-ghost" disabled>Previous</button>
+              <span>Page 1 of 13</span>
+              <button type="button" class="adm-btn adm-btn-ghost">Next</button>
+            </nav>
           </div>
 
           <!-- ---------- ORDER DETAIL ---------- -->
@@ -5733,7 +5957,7 @@ select[multiple] {
             <div class="adm-cards">
               <div class="adm-card">
                 <h2>Customer</h2>
-                <p>Marcus Bell</p><p>(708) •••-0192</p><p>m•••@example.com</p>
+                <p>Marcus Bell</p><p><a class="adm-link">+17085550192</a></p><p><a class="adm-link">marcus.bell@example.com</a></p>
               </div>
               <div class="adm-card">
                 <h2>Money</h2>

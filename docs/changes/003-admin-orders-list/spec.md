@@ -161,3 +161,5 @@ cancel, reprint and status correction.
   admin Cancel on an unpaid checkout sets it to Cancelled without a payment. "All paid" leaves those out;
   "Cancelled" lists them with the paid cancellations, and any row without a payment shows "Not paid" next to
   its total.
+- 2026-12-11 (owner, from the build): on phones the card shows the order number and total on its first line and
+  the status on the second, because the three do not fit on one line at 375 px.

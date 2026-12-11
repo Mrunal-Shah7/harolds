@@ -1,18 +1,31 @@
-// SPRINT-8 / SPRINT-18.3 / SPRINT-19: admin order listing and detail — redacted contacts in lists; full history on detail.
+// SPRINT-8 / SPRINT-18.3 / SPRINT-19 / change 003: admin order listing and detail — full contacts for managers
+// (change 003), every paid order paged 25 at a time, full history on detail.
 import { DateTime } from "luxon";
-import { OrderStatus, PaymentStatus } from "@harolds/types";
+import { OrderStatus } from "@harolds/types";
+import type { Prisma } from "./generated/prisma";
 import { prisma } from "./client";
-import { maskName, redactEmail, redactPaymentId, redactPhone } from "./admin-redact";
+import { redactPaymentId } from "./admin-redact";
 import { AdminValidationError } from "./admin-menu";
 import { remainingAfterReservation, reservedRefundCentsByOrderIds } from "./refunds";
 
+/** Change 003: `status` absent means every paid order; a status means every order now in it, paid or not. */
 export type AdminOrderListQuery = {
-  from: Date;
-  to: Date;
-  status?: string;
-  paymentStatus?: string;
+  page: number;
+  status?: OrderStatus;
   q?: string;
 };
+
+export const ORDERS_PAGE_SIZE = 25;
+
+/** "2× A, 1× B + 3 more": the first two lines of an order, then how many more. */
+export function formatItemsLine(lines: ReadonlyArray<{ quantity: number; itemName: string }>): string {
+  if (lines.length === 0) return "";
+  const shown = lines
+    .slice(0, 2)
+    .map((line) => `${line.quantity}× ${line.itemName}`)
+    .join(", ");
+  return lines.length > 2 ? `${shown} + ${lines.length - 2} more` : shown;
+}
 
 export function todayRange(timeZone: string, now = new Date()): { from: Date; to: Date } {
   const start = DateTime.fromJSDate(now, { zone: timeZone }).startOf("day");
@@ -40,49 +53,63 @@ export function formatStoreDateTime(instant: Date, timeZone: string): string {
 
 export async function listAdminOrders(query: AdminOrderListQuery) {
   const q = query.q?.trim();
+  const where: Prisma.OrderWhereInput = {
+    // Change 003: no status → every paid order; a status → every order now in it (an admin Cancel on an unpaid
+    // checkout makes an unpaid CANCELLED order, which the owner wants listed under "Cancelled").
+    ...(query.status ? { status: query.status } : { paidAt: { not: null } }),
+    ...(q
+      ? {
+          OR: [
+            { orderNumber: { contains: q, mode: "insensitive" } },
+            { customerFirstName: { contains: q, mode: "insensitive" } },
+            { customerLastName: { contains: q, mode: "insensitive" } },
+            { customerPhone: { contains: q } },
+            { customerEmail: { contains: q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  // Count first, so the page can be clamped before `skip` (a batch transaction fixes `skip` up front).
+  const total = await prisma.order.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE));
+  const page = Math.min(Math.max(1, Math.trunc(query.page) || 1), pageCount);
   const rows = await prisma.order.findMany({
-    where: {
-      createdAt: { gte: query.from, lt: query.to },
-      ...(query.status ? { status: query.status as OrderStatus } : {}),
-      ...(query.paymentStatus ? { paymentStatus: query.paymentStatus as PaymentStatus } : {}),
-      ...(q
-        ? {
-            OR: [
-              { orderNumber: { contains: q, mode: "insensitive" } },
-              { customerFirstName: { contains: q, mode: "insensitive" } },
-              { customerLastName: { contains: q, mode: "insensitive" } },
-              { customerPhone: { contains: q } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    take: 200,
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * ORDERS_PAGE_SIZE,
+    take: ORDERS_PAGE_SIZE,
     select: {
       id: true,
       orderNumber: true,
       customerFirstName: true,
       customerLastName: true,
       customerPhone: true,
+      customerEmail: true,
       status: true,
       paymentStatus: true,
       totalCents: true,
       refundedCents: true,
       createdAt: true,
       paidAt: true,
+      lines: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { quantity: true, itemName: true },
+      },
     },
   });
 
   const reservedByOrder = await reservedRefundCentsByOrderIds(rows.map((row) => row.id));
-  return rows.map((row) => {
-    const name = maskName(row.customerFirstName, row.customerLastName);
+  const orders = rows.map((row) => {
     const reservedCents = reservedByOrder.get(row.id) ?? 0;
     return {
       id: row.id,
       orderNumber: row.orderNumber,
-      customerFirstName: name.firstName,
-      customerLastInitial: name.lastInitial,
-      customerPhoneRedacted: redactPhone(row.customerPhone),
+      customerFirstName: row.customerFirstName,
+      customerLastName: row.customerLastName,
+      customerPhone: row.customerPhone,
+      customerEmail: row.customerEmail,
+      itemsLine: formatItemsLine(row.lines),
       status: row.status,
       paymentStatus: row.paymentStatus,
       totalCents: row.totalCents,
@@ -93,6 +120,7 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
       paidAt: row.paidAt?.toISOString() ?? null,
     };
   });
+  return { orders, page, pageSize: ORDERS_PAGE_SIZE, total, pageCount };
 }
 
 export async function getAdminOrderDetail(id: string, timeZone: string) {
@@ -144,12 +172,15 @@ export async function getAdminOrderDetail(id: string, timeZone: string) {
     orderNumber: order.orderNumber,
     customerFirstName: order.customerFirstName,
     customerLastName: order.customerLastName,
-    customerPhoneRedacted: redactPhone(order.customerPhone),
-    customerEmailRedacted: redactEmail(order.customerEmail),
+    // Change 003: full contacts for managers and owners (both routes already require MANAGER).
+    customerPhone: order.customerPhone,
+    customerEmail: order.customerEmail,
     status: order.status,
     paymentStatus: order.paymentStatus,
     processorPaymentIdRedacted: redactPaymentId(order.processorPaymentId),
     cardLast4: order.cardLast4,
+    // The brand of the latest approved attempt (attempts are ordered by createdAt ascending).
+    cardBrand: [...order.paymentAttempts].reverse().find((a) => a.classification === "APPROVED")?.cardBrand ?? null,
     subtotalCents: order.subtotalCents,
     taxCents: order.taxCents,
     tipCents: order.tipCents,

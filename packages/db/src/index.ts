@@ -263,6 +263,8 @@ export {
   storeDateRange,
   formatStoreDateTime,
   listAdminOrders,
+  formatItemsLine,
+  ORDERS_PAGE_SIZE,
   getAdminOrderDetail,
   remainingRefundableCents,
   assertRefundAmount,

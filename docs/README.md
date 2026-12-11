@@ -41,9 +41,8 @@ word (SDLC-GUIDE.md, 7.18)._
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- 004, [Orders-per-day graph in Reports](changes/004-reports-orders-graph/intent.md), TR-020, TR-021, full, building on
-  `feature/tr-020-reports-orders-graph`.
-- 003, [Every order on one paginated admin list](changes/003-admin-orders-list/intent.md), TR-019, full, plan agreed.
+- 004, [Orders-per-day graph in Reports](changes/004-reports-orders-graph/intent.md), TR-020, TR-021, full, merged (`d682b2f`, no pull request).
+- 003, [Every order on one paginated admin list](changes/003-admin-orders-list/intent.md), TR-019, TR-022, full, built on `feature/tr-019-admin-orders-list`.
 - 002, [Monthly updates log in the admin panel](changes/002-admin-updates-log/intent.md), TR-018, full, plan agreed.
 - 001, [Set up the development cycle](changes/001-setup-cycle/build.md), TR-001, light, merged into `master` on 2026-12-10
   from `chore/tr-001-setup-cycle-refresh` (no pull request, owner's word); the 2026-11-19 branch is superseded.
