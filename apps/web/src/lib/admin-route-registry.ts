@@ -7,6 +7,8 @@ export type AdminRouteMinRole = typeof AdminRole.MANAGER | typeof AdminRole.OWNE
 export const ADMIN_ROUTE_REGISTRY: Record<string, AdminRouteMinRole> = {
   "GET /api/internal/admin/auth/session": AdminRole.MANAGER,
   "POST /api/internal/admin/auth/signout": AdminRole.MANAGER,
+  // Change 002: the admin opened the Updates page (clears the menu dot).
+  "POST /api/internal/admin/updates/seen": AdminRole.MANAGER,
   "GET /api/internal/admin/dashboard": AdminRole.MANAGER,
   "GET /api/internal/admin/menu/categories": AdminRole.MANAGER,
   "POST /api/internal/admin/menu/categories": AdminRole.MANAGER,

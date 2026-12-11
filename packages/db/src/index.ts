@@ -209,6 +209,7 @@ export {
 export {
   signInWithPassword,
   resolveAdminSession,
+  markUpdatesSeen,
   revokeAdminSession,
   revokeUserSessions,
   setAdminPassword,

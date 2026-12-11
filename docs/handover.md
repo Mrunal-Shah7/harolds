@@ -9,9 +9,36 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/tr-019-admin-orders-list` (TR-019, change 003): building. Then change 002 on its own branch.
+- `feature/tr-018-admin-updates-log` (TR-018, change 002): building.
 
 (`chore/tr-001-setup-cycle`, the superseded 2026-11-19 setup, is left unmerged.)
+
+## 2026-12-11 - admin updates log, orders list, orders graph (TR-018 to TR-022, changes 002-004)
+
+- **Done:** three full-path changes from intent to build, each walked in Chrome (desktop) and at 375 px.
+  [004](changes/004-reports-orders-graph/build.md) (7-day graph; Orders count paid only, TR-021) merged as
+  `d682b2f`; [003](changes/003-admin-orders-list/build.md) (every paid order, 25 a page, full contacts, open in
+  place; `.adm-cards` on phones, TR-022) merged as `f1f9d4d`; [002](changes/002-admin-updates-log/build.md) (Updates
+  page, per-account dot, one migration) built on `feature/tr-018-admin-updates-log`, not committed. EGM reviews ran
+  on spec and plan 003 only (owner's choice). 695 tests pass; build passes. Nothing pushed.
+- **Left for the owner:**
+  - Read December's notes (`apps/web/src/content/updates/2026-12.ts`) and say whether to commit and merge 002.
+  - Release: each branch needs `db:migrate:deploy` for `20261211120000_admin_updates_seen` (change 002) and
+    `20261207120000_store_delivery_link` if not yet applied; the owner's go-ahead per release.
+  - Push `master` when ready; delete `chore/tr-001-setup-cycle` if not wanted.
+- **Next:** TR-016 (`deliveryUrl` in the API contract), then TR-017 or TR-002.
+- **Still running:** nothing; the dev server is stopped. Chrome has a tab on the local sign-in page.
+- **Settings changed and not put back:** local database only: migration `20261211120000_admin_updates_seen`
+  applied; a refunded sandbox TEST order (TEST Refund003) stays; the test manager's and owner's `updatesSeenMonth`
+  are set; more local jobs went dead against the dummy email key. The 34 walk TEST orders were deleted.
+- **Slowed down by:**
+  - Chrome autofills the owner's saved back-office login on the local sign-in page; it must be cleared before every
+    test sign-in. Now in [testing.md](testing.md) ("Before each run").
+  - New CSS class names clashed with existing ones (`.adm-order`, `.adm-order-row`) and the layout broke silently.
+    Grep `admin.css` for a class name before using it: added to [testing.md](testing.md).
+  - `prisma generate` fails on Windows while the dev server runs (`EPERM` on the engine file); stop the server
+    first. Now in [testing.md](testing.md).
+  - Chrome's window could not be resized for phone width; the built-in browser's mobile emulation was used instead.
 
 ## 2026-12-10 - refresh the cycle setup into the newer kit (TR-001)
 

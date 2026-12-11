@@ -18,6 +18,7 @@ import {
 import { formatStoreDateTime, storeTodayIso, US_TIMEZONES } from "@/lib/admin-format";
 import { SeoView } from "@/components/admin/SeoView";
 import { OrdersPerDayChart } from "@/components/admin/OrdersPerDayChart";
+import { UpdatesView } from "@/components/admin/UpdatesView";
 import {
   ORDER_STATUS_FILTERS,
   ordersQueryToSearch,
@@ -69,6 +70,7 @@ export function AdminApp() {
       {section === "orders" && id && <OrderDetail id={id} timezone={timezone} embedded={false} />}
       {section === "reports" && <ReportsView key={timezone} timezone={timezone} />}
       {section === "jobs" && <JobsView />}
+      {section === "updates" && <UpdatesView />}
       {section === "staff" && user.role === "OWNER" && <StaffView />}
       {/* SPRINT-18: a lower role is told why, rather than shown a blank screen. The API refuses it too. */}
       {section === "seo" && (user.role === "OWNER" ? <SeoView /> : <OwnerOnlyNotice section="SEO" />)}

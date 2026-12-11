@@ -1,6 +1,6 @@
 # Smoke checklist
 
-_2026-11-19, rows S-16 to S-18 added 2026-12-10, S-19 2026-12-11. A quick pass over the whole product on a local server: health, the storefront, a sandbox order through
+_2026-11-19, rows S-16 to S-18 added 2026-12-10, S-19 and S-20 2026-12-11. A quick pass over the whole product on a local server: health, the storefront, a sandbox order through
 the kitchen, admin, SEO and sign-out. About 20 minutes. Last run: [2026-12-10](../../runs/2026-12-10-smoke.md) (partial); last full run
 [2026-11-19](../../runs/2026-11-19-smoke.md)._
 
@@ -32,13 +32,14 @@ order number.
 | S-10 | A | `curl` the print poll with a wrong secret | HTTP 401 with no serial in the body | [05](../05-printing.md) Rules |
 | S-11 | P | Sign in at `/admin/signin` as the test manager; mark one item sold out; check `/menu`; mark it available again | The item shows as sold out on `/menu` after the change, and orderable again after the undo | [06](../06-admin-menu-store.md) Items, Loading and caching |
 | S-12 | P | In `/admin/orders` tap the test order's row to open it, and refund the full amount from the open order | While it runs the list's controls are disabled; afterwards the row and the open order show refunded with $0.00 remaining; `refundedCents` equals `totalCents` | [07](../07-admin-orders-money.md) Refund, Open in place |
-| S-19 | P | In `/admin/orders` search a name, choose "Refunded", go to page 2 if there is one, then refresh and press Back; open the page at 375 px | Search, filter and page come back after refresh and Back; rows show full phone and email; at 375 px orders are cards with no sideways scroll | [07](../07-admin-orders-money.md) Orders |
 | S-13 | A | `curl` `/robots.txt` and `/sitemap.xml` | Both 200; the sitemap lists `/` and `/menu` | [08](../08-seo.md) Who uses it |
 | S-14 | P | Sign out of admin, then open `/admin/orders` | The sign-in page is shown; the orders list is not | [09](../09-platform.md) Admin sign-in |
 | S-15 | P | Sign out of the kitchen, then reload `/kitchen` | The roster is shown, not the board | [04](../04-kitchen-display.md) Session |
 | S-16 | P | In `/admin/store` untick "Show 'Order delivery' button", save, open `/`; tick it again and save | Unticked: `/api/v1/store/status` has `deliveryUrl: null` and `/` shows no "Order delivery"; ticked: the button links to the store's delivery page again | [01](../01-menu-storefront.md) Delivery button, [06](../06-admin-menu-store.md) Store timezone and delivery link |
 | S-17 | P | Open an item with two or more customization sections in `/admin/menu` | "Customization sections" lists the ticked sections numbered in order, with arrows; unticked groups below | [06](../06-admin-menu-store.md) Section order per item |
 | S-18 | P | Open `/admin/reports`; tap a bar of the "Last 7 days" graph; tap outside it | From and to are today's date in the store's timezone, which the page names; seven bars end with "Today"; the tap shows that day's orders and sales, and tapping outside closes it; at 375 px the graph fits without sideways scrolling | [07](../07-admin-orders-money.md) Reports, Last 7 days graph |
+| S-19 | P | In `/admin/orders` search a name, choose "Refunded", go to page 2 if there is one, then refresh and press Back; open the page at 375 px | Search, filter and page come back after refresh and Back; rows show full phone and email; at 375 px orders are cards with no sideways scroll | [07](../07-admin-orders-money.md) Orders |
+| S-20 | P | Sign in as the test manager; look at the last menu entry; open it; reload | "09 Updates" (owner: "11") with a red dot while this month's notes are unread; the page lists the newest month first with tag, area, title and text; after opening, the dot is gone and stays gone | [09](../09-platform.md) Updates page |
 
 ## YOU
 

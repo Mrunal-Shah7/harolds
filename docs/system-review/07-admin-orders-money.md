@@ -8,7 +8,7 @@ the Sprint 8, 11, 16 and 18.3 notes. Not yet walked by checklist. Marks: see [RE
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | [004](../changes/004-reports-orders-graph/spec.md) | full | Reports: a last-7-days paid-orders graph; the Orders tile and CSV count paid orders only | TR-020, TR-021 | merged (`d682b2f`) |
-| [003](../changes/003-admin-orders-list/spec.md) | full | Orders: every paid order, 25 a page, full contacts, items, open in place with actions | TR-019 | built (`feature/tr-019-admin-orders-list`) |
+| [003](../changes/003-admin-orders-list/spec.md) | full | Orders: every paid order, 25 a page, full contacts, items, open in place with actions | TR-019 | merged (`f1f9d4d`) |
 
 ## What it is for
 

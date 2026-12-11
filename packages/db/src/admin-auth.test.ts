@@ -16,6 +16,7 @@ import { signInWithPin } from "./staff-auth";
 import {
   AdminForbiddenError,
   assertMinRole,
+  markUpdatesSeen,
   PasswordInvalidError,
   PasswordLockedError,
   resolveAdminSession,
@@ -142,5 +143,19 @@ describe("password sign-in", () => {
     assertMinRole(AdminRole.MANAGER, AdminRole.MANAGER);
     assertMinRole(AdminRole.OWNER, AdminRole.OWNER);
     assertMinRole(AdminRole.OWNER, AdminRole.MANAGER);
+  });
+});
+
+// Change 002 (TR-018): the Updates menu dot is cleared per admin account, and never brought back by an older tab.
+describe("markUpdatesSeen", () => {
+  it("moves forward only and refuses a malformed month", async () => {
+    if (!dbAvailable) return;
+    const user = await makeUser(AdminRole.MANAGER);
+    assert.equal(user.updatesSeenMonth, null);
+    assert.equal(await markUpdatesSeen(user.id, "2026-12"), "2026-12");
+    assert.equal(await markUpdatesSeen(user.id, "2026-11"), "2026-12");
+    assert.equal(await markUpdatesSeen(user.id, "2027-01"), "2027-01");
+    await assert.rejects(markUpdatesSeen(user.id, "2027-13"), /Invalid month/);
+    await assert.rejects(markUpdatesSeen(user.id, "Dec 2026"), /Invalid month/);
   });
 });

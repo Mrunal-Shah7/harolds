@@ -54,8 +54,8 @@ configuration page, the kitchen device, and the GitHub repository settings (`git
 ## The data
 
 PostgreSQL through Prisma 6. Schema: `packages/db/prisma/schema.prisma`; migrations:
-`packages/db/prisma/migrations/` (18, from `20260809001412_init_complete_schema` to
-`20261207120000_store_delivery_link`); hand-written down scripts for three of them in
+`packages/db/prisma/migrations/` (19, from `20260809001412_init_complete_schema` to
+`20261211120000_admin_updates_seen`); hand-written down scripts for four of them in
 `packages/db/prisma/rollbacks/`. Main entities: menu (`Category`, `MenuItem`, `ModifierGroup`, `ModifierOption`,
 `ItemModifierGroup`), orders (`Order`, `OrderLine`, `OrderNumberCounter`, `OrderStatusEvent`, `PaymentAttempt`,
 `ProcessorRefund`, `ProcessorWebhookEvent`), operations (`PrintJob`, `PrinterHeartbeat`, `BackgroundJob`,
@@ -140,6 +140,8 @@ systemd unit the document describes [confirmed, 2026-12-10]; each location is de
 (`reference/NEW-BRANCH.md`). Not seen by Claude.
 
 - **Trigger:** by hand, by the owner; no pipeline.
+- **Before a release:** this month's file in `apps/web/src/content/updates/` lists what the release ships, in
+  store language (change 002); the owner has read it.
 - **Steps:** `pnpm backup` (and copy the dump off the box); check out the commit; `pnpm install --frozen-lockfile`;
   `pnpm db:generate`; `pnpm db:migrate:deploy` (never `db:migrate`); `pnpm build`; copy `apps/web/.next/static` and
   `apps/web/public/.` (with its dot-directories, for the Apple Pay file) into the standalone tree; restart the
