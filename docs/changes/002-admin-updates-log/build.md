@@ -1,6 +1,7 @@
 # Build note: monthly updates log in the admin panel (TR-018)
 
-Branch `feature/tr-018-admin-updates-log`, from `master` (`f1f9d4d`). Built 2026-12-11.
+Branch `feature/tr-018-admin-updates-log`, from `master` (`f1f9d4d`). Built 2026-12-11. Merged into `master` locally
+without a pull request, on the owner's word (merge `45e5557`).
 
 ## Problem
 

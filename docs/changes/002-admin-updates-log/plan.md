@@ -1,6 +1,6 @@
 # Plan: monthly updates log in the admin panel
 
-**Status:** Built
+**Status:** Merged (merge `45e5557`, no pull request, owner's word)
 **Triage:** [TR-018](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/tr-018-admin-updates-log` from `master` (after changes 004 and 003 are merged, so December's notes describe what shipped)
 **EGM review:** skipped (owner, 2026-12-10): owner chose to run EGM on plan 003 only
 

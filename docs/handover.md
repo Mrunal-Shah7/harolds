@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/tr-018-admin-updates-log` (TR-018, change 002): building.
+Nothing in progress.
 
 (`chore/tr-001-setup-cycle`, the superseded 2026-11-19 setup, is left unmerged.)
 
@@ -19,10 +19,9 @@ removed after it merges._
   [004](changes/004-reports-orders-graph/build.md) (7-day graph; Orders count paid only, TR-021) merged as
   `d682b2f`; [003](changes/003-admin-orders-list/build.md) (every paid order, 25 a page, full contacts, open in
   place; `.adm-cards` on phones, TR-022) merged as `f1f9d4d`; [002](changes/002-admin-updates-log/build.md) (Updates
-  page, per-account dot, one migration) built on `feature/tr-018-admin-updates-log`, not committed. EGM reviews ran
+  page, per-account dot, one migration) merged as `45e5557` after the owner read December's notes. EGM reviews ran
   on spec and plan 003 only (owner's choice). 695 tests pass; build passes. Nothing pushed.
 - **Left for the owner:**
-  - Read December's notes (`apps/web/src/content/updates/2026-12.ts`) and say whether to commit and merge 002.
   - Release: each branch needs `db:migrate:deploy` for `20261211120000_admin_updates_seen` (change 002) and
     `20261207120000_store_delivery_link` if not yet applied; the owner's go-ahead per release.
   - Push `master` when ready; delete `chore/tr-001-setup-cycle` if not wanted.

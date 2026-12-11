@@ -8,7 +8,7 @@ checklist. Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [002](../changes/002-admin-updates-log/spec.md) | full | Admin menu gains "Updates": monthly notes from code files, a per-account "New" dot | TR-018 | built (`feature/tr-018-admin-updates-log`) |
+| [002](../changes/002-admin-updates-log/spec.md) | full | Admin menu gains "Updates": monthly notes from code files, a per-account "New" dot | TR-018 | merged (`45e5557`) |
 
 ## What it is for
 
