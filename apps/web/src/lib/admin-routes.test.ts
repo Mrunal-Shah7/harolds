@@ -34,6 +34,11 @@ describe("admin route policy", () => {
     assert.equal(ADMIN_ROUTE_REGISTRY["GET /api/internal/admin/orders/[id]"], "MANAGER");
   });
 
+  // Change 002: every admin, manager or owner, can clear their own Updates dot.
+  it("declares the Updates seen route at MANAGER", () => {
+    assert.equal(ADMIN_ROUTE_REGISTRY["POST /api/internal/admin/updates/seen"], "MANAGER");
+  });
+
   it("default-denies an undeclared path key", () => {
     assert.equal(ADMIN_ROUTE_REGISTRY["POST /api/internal/admin/undocumented"], undefined);
   });

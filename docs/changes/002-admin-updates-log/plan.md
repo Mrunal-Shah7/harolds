@@ -1,6 +1,6 @@
 # Plan: monthly updates log in the admin panel
 
-**Status:** Agreed (engineer, 2026-12-10)
+**Status:** Built
 **Triage:** [TR-018](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/tr-018-admin-updates-log` from `master` (after changes 004 and 003 are merged, so December's notes describe what shipped)
 **EGM review:** skipped (owner, 2026-12-10): owner chose to run EGM on plan 003 only
 
@@ -83,4 +83,13 @@ return; sign out.
 
 ## Decided while building
 
-None.
+- **Migration name:** `20261211120000_admin_updates_seen` (the plan said `20261210…`; built a day later).
+- **Empty months:** `index.ts` exports `ALL_UPDATES` (every file, for the tests) and `SHOWN_UPDATES` (months with
+  entries); the dot and the page use the shown ones, so a month file with no entries neither shows nor lights the dot.
+- **December's notes** list eight entries: the three in the spec, the orders list (003), the graph (004), this
+  page, and two fixes (the Orders count, TR-021; tiles on a phone, TR-022). Final wording to be read by the owner
+  before release.
+- **Generating the Prisma client** failed while the dev server held the engine file (Windows `EPERM`); stopping the
+  server first fixed it. Noted in the build note.
+- **Design file:** the Updates screen, the menu entry with its dot ("11", owner numbering) and the CSS were added; the
+  admin style block was not re-ported as a whole, as in changes 003 and 004.

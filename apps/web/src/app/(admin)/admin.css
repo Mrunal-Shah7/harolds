@@ -589,6 +589,91 @@ table.adm th.num,
   border: 1px solid var(--line);
   margin-bottom: 12px;
 }
+/* Change 002: the Updates menu dot and the Updates page. The dot sits on the number, so it shows when the
+   rail shows numbers only (below 1024 px). */
+.adm-nav .ic {
+  position: relative;
+}
+.adm-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 2px var(--paper-sunk);
+}
+.adm-updates-month {
+  margin-bottom: 28px;
+}
+.adm-updates-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.adm-updates-entry {
+  padding: 14px 16px;
+}
+.adm-updates-entry + .adm-updates-entry {
+  border-top: 1px solid var(--line);
+}
+.adm-updates-entry h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--body);
+  margin: 6px 0 4px;
+  overflow-wrap: anywhere;
+}
+.adm-updates-entry p {
+  margin: 0;
+  font-size: var(--body-sm);
+  overflow-wrap: anywhere;
+}
+.adm-updates-where {
+  margin-top: 6px !important;
+}
+.adm-updates-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-updates-tag,
+.adm-updates-area {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.adm-updates-tag.is-new {
+  background: var(--brand-tint);
+  color: var(--brand-text);
+}
+.adm-updates-tag.is-improved {
+  background: rgb(43 117 66 / 0.12);
+  color: var(--open);
+}
+.adm-updates-tag.is-fixed {
+  background: rgb(156 84 8 / 0.12);
+  color: var(--warn);
+}
+.adm-updates-area {
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+.adm-updates-earlier > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
 /* Change 003: Orders — every paid order, a table at ≥ 1024 px, cards below; an order opens in place. */
 .adm-orders-count {
   margin: 0 0 8px;

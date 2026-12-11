@@ -1,6 +1,6 @@
 # Plan: every paid order on one paginated admin list, expandable in place
 
-**Status:** Built
+**Status:** Merged (merge `f1f9d4d`, no pull request, owner's word)
 **Triage:** [TR-019](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/tr-019-admin-orders-list` from `master` (after change 004 is merged; from `feature/tr-020-reports-orders-graph` if it is not yet)
 **EGM review:** plan 2026-12-10: 2 blocker, 15 major, 36 nit; 47 fixed, 0 contested, 1 escalated, 5 declined
 

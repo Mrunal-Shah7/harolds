@@ -54,6 +54,8 @@ export type ResolvedAdminSession = {
   displayName: string;
   role: typeof AdminRole.MANAGER | typeof AdminRole.OWNER;
   expiresAt: Date;
+  /** Change 002: newest Updates month this admin has opened, or null. */
+  updatesSeenMonth: string | null;
 };
 
 export type IssuedAdminSession = {
@@ -179,7 +181,9 @@ export async function resolveAdminSession(
   const session = await prisma.adminSession.findUnique({
     where: { tokenHash },
     include: {
-      user: { select: { id: true, email: true, displayName: true, role: true, isActive: true } },
+      user: {
+        select: { id: true, email: true, displayName: true, role: true, isActive: true, updatesSeenMonth: true },
+      },
     },
   });
   if (!session) {
@@ -211,7 +215,24 @@ export async function resolveAdminSession(
     displayName: session.user.displayName,
     role,
     expiresAt: session.expiresAt,
+    updatesSeenMonth: session.user.updatesSeenMonth,
   };
+}
+
+/**
+ * Change 002: remember that this admin opened the Updates page up to `month` ("YYYY-MM"). Moves forward only, so
+ * an older tab can never bring the dot back; a malformed month is refused. Returns the stored value.
+ */
+export async function markUpdatesSeen(userId: string, month: string): Promise<string | null> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new Error("Invalid month.");
+  }
+  await prisma.adminUser.updateMany({
+    where: { id: userId, OR: [{ updatesSeenMonth: null }, { updatesSeenMonth: { lt: month } }] },
+    data: { updatesSeenMonth: month },
+  });
+  const user = await prisma.adminUser.findUnique({ where: { id: userId }, select: { updatesSeenMonth: true } });
+  return user?.updatesSeenMonth ?? null;
 }
 
 export async function revokeAdminSession(rawToken: string, now = new Date()): Promise<void> {

@@ -1,6 +1,7 @@
 # Build note: every paid order on one paginated admin list, expandable in place (TR-019)
 
-Branch `feature/tr-019-admin-orders-list`, from `master` (`d682b2f`). Built 2026-12-11.
+Branch `feature/tr-019-admin-orders-list`, from `master` (`d682b2f`). Built 2026-12-11. Merged into `master` locally
+without a pull request, on the owner's word (merge `f1f9d4d`).
 
 ## Problem
 

@@ -16,8 +16,17 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { adminApi, AdminApiError } from "@/components/admin/admin-api";
 import { AdminNavSkeleton, AdminViewSkeleton } from "@/components/admin/AdminSkeletons";
 import { SAVEBAR_HOST_ID } from "@/components/admin/SaveBar";
+import { LATEST_UPDATE_MONTH } from "@/content/updates";
+import { isUpdateNew } from "@/lib/updates-seen";
 
-export type SessionUser = { id: string; email: string; displayName: string; role: string };
+export type SessionUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: string;
+  /** Change 002: newest Updates month this admin has opened. */
+  updatesSeenMonth?: string | null;
+};
 
 // Design v1.1 numbers the rail. The mockup draws four entries; this back office has eight, so
 // the numbering simply continues — no new visual language, just more of the same rows.
@@ -33,6 +42,8 @@ const NAV = [
   { href: "/admin/staff", label: "Staff", ownerOnly: true },
   // SPRINT-18: what search engines publish about the business — owner only.
   { href: "/admin/seo", label: "SEO", ownerOnly: true },
+  // Change 002: monthly release notes for every admin; a dot marks notes this admin has not opened.
+  { href: "/admin/updates", label: "Updates", ownerOnly: false },
 ];
 
 type AdminSession = {
@@ -40,6 +51,8 @@ type AdminSession = {
   timezone: string;
   /** Store settings call this after saving, so every screen moves to the new zone at once. */
   setTimezone: (tz: string) => void;
+  /** Change 002: the Updates page calls this when opened; the menu dot clears at once. */
+  markUpdatesSeen: (month: string) => Promise<void>;
 };
 
 const AdminSessionContext = createContext<AdminSession | null>(null);
@@ -88,6 +101,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
       .catch(() => undefined);
   }, [user]);
 
+  const markUpdatesSeen = async (month: string) => {
+    const d = await adminApi<{ updatesSeenMonth: string | null }>("/api/internal/admin/updates/seen", {
+      method: "POST",
+      body: JSON.stringify({ month }),
+    });
+    setUser((u) => (u ? { ...u, updatesSeenMonth: d.updatesSeenMonth } : u));
+  };
+
   if (isSignin) return <>{children}</>;
 
   if (bootError) {
@@ -118,7 +139,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AdminSessionContext.Provider value={{ user, timezone, setTimezone }}>
+    <AdminSessionContext.Provider value={{ user, timezone, setTimezone, markUpdatesSeen }}>
       <div className="adm-frame">
         <div className="adm-shell">
           <aside className="adm-side">
@@ -129,6 +150,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {NAV.filter((n) => !n.ownerOnly || user.role === "OWNER").map((n, i) => {
                 const active =
                   pathname === n.href || (n.href !== "/admin" && pathname.startsWith(n.href));
+                const dot = n.href === "/admin/updates" && isUpdateNew(LATEST_UPDATE_MONTH, user.updatesSeenMonth);
                 return (
                   <Link
                     key={n.href}
@@ -136,7 +158,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     className={active ? "active" : ""}
                     aria-current={active ? "page" : undefined}
                   >
-                    <span className="ic">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="ic">
+                      {String(i + 1).padStart(2, "0")}
+                      {dot ? <span className="adm-dot" role="img" aria-label="New updates" /> : null}
+                    </span>
                     <span className="tx">{n.label}</span>
                   </Link>
                 );

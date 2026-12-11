@@ -14,6 +14,8 @@ export async function GET(request: Request) {
         email: session.email,
         displayName: session.displayName,
         role: session.role,
+        // Change 002: drives the Updates menu dot.
+        updatesSeenMonth: session.updatesSeenMonth,
       },
       expiresAt: session.expiresAt.toISOString(),
     });

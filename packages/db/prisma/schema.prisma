@@ -644,6 +644,8 @@ model AdminUser {
   /// SPRINT-6: when set and in the future, PIN and password attempts are rejected with a visible lockout.
   lockedUntil       DateTime?
   lastLoginAt  DateTime?
+  /// Change 002: the newest month of the admin "Updates" notes this admin has opened ("YYYY-MM"); drives the menu dot.
+  updatesSeenMonth String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

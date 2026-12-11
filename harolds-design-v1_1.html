@@ -4330,6 +4330,91 @@ select[multiple] {
   }
 }
 
+/* Change 002: the Updates menu dot and the Updates page. The dot sits on the number, so it shows when the
+   rail shows numbers only (below 1024 px). */
+.adm-nav .ic {
+  position: relative;
+}
+.adm-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 2px var(--paper-sunk);
+}
+.adm-updates-month {
+  margin-bottom: 28px;
+}
+.adm-updates-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.adm-updates-entry {
+  padding: 14px 16px;
+}
+.adm-updates-entry + .adm-updates-entry {
+  border-top: 1px solid var(--line);
+}
+.adm-updates-entry h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--body);
+  margin: 6px 0 4px;
+  overflow-wrap: anywhere;
+}
+.adm-updates-entry p {
+  margin: 0;
+  font-size: var(--body-sm);
+  overflow-wrap: anywhere;
+}
+.adm-updates-where {
+  margin-top: 6px !important;
+}
+.adm-updates-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-updates-tag,
+.adm-updates-area {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.adm-updates-tag.is-new {
+  background: var(--brand-tint);
+  color: var(--brand-text);
+}
+.adm-updates-tag.is-improved {
+  background: rgb(43 117 66 / 0.12);
+  color: var(--open);
+}
+.adm-updates-tag.is-fixed {
+  background: rgb(156 84 8 / 0.12);
+  color: var(--warn);
+}
+.adm-updates-area {
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+.adm-updates-earlier > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
 </style>
 <style>
 /* =============================================================================
@@ -4826,6 +4911,7 @@ select[multiple] {
     <button class="chrome-tab" data-screen="adm-jobs" aria-selected="false" onclick="scr('adm','adm-jobs')">Jobs</button>
     <button class="chrome-tab" data-screen="adm-staff" aria-selected="false" onclick="scr('adm','adm-staff')">Staff</button>
     <button class="chrome-tab" data-screen="adm-seo" aria-selected="false" onclick="scr('adm','adm-seo')">SEO</button>
+    <button class="chrome-tab" data-screen="adm-updates" aria-selected="false" onclick="scr('adm','adm-updates')">Updates</button>
     <button class="chrome-tab" data-screen="adm-signin" aria-selected="false" onclick="scr('adm','adm-signin')">Sign in</button>
     <button class="chrome-tab" onclick="toggleSaveBar()">Save bar</button>
     <button class="chrome-tab" onclick="openRefund()">Confirm dialog</button>
@@ -5795,6 +5881,7 @@ select[multiple] {
             <a id="an-adm-jobs"><span class="ic">08</span><span class="tx">Jobs</span></a>
             <a id="an-adm-staff"><span class="ic">09</span><span class="tx">Staff</span></a>
             <a id="an-adm-seo"><span class="ic">10</span><span class="tx">SEO</span></a>
+            <a id="an-adm-updates"><span class="ic">11<span class="adm-dot" role="img" aria-label="New updates"></span></span><span class="tx">Updates</span></a>
           </nav>
           <div class="adm-nav-user">
             <strong>Test Owner</strong>
@@ -6414,6 +6501,27 @@ select[multiple] {
             </div>
             <h2>Audit</h2>
             <p class="adm-muted">Every price change, refund and curation edit is recorded with the actor.</p>
+          </div>
+
+          <!-- ---------- UPDATES (change 002) ----------
+               Monthly notes for every admin of every branch; the nav dot shows until an admin opens this page.
+               Entries are December 2026's real notes (src/content/updates/2026-12.ts). -->
+          <div class="screen" id="adm-updates">
+            <h1 class="adm-h1">Updates</h1>
+            <p class="adm-lead">What changed in the back office and the website, newest first. Every Harold&apos;s branch gets the same updates.</p>
+            <section class="adm-updates-month">
+              <h2>December 2026</h2>
+              <ul class="adm-updates-list">
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-new">New</span><span class="adm-updates-area">Back office</span></div><h3>All orders in one list</h3><p>Orders now lists every paid order, newest first, 25 to a page, with the customer&#x27;s name, phone, email, items and total. Tap an order to open it right there, including refund, cancel and reprint.</p><p class="adm-muted adm-updates-where">Admin → Orders</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-new">New</span><span class="adm-updates-area">Back office</span></div><h3>Orders per day for the last 7 days</h3><p>Reports opens with a graph of paid orders on each of the last seven days. Tap a day to see its orders and sales.</p><p class="adm-muted adm-updates-where">Admin → Reports</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-new">New</span><span class="adm-updates-area">Back office</span></div><h3>This updates page</h3><p>What changes in the back office and on the website is listed here each month. A dot on the menu means there is something new.</p><p class="adm-muted adm-updates-where">Admin → Updates</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-new">New</span><span class="adm-updates-area">Back office</span></div><h3>Choose the order of customization sections</h3><p>On an item&#x27;s page, tick the sections it offers and use the arrows to set the order customers see them in.</p><p class="adm-muted adm-updates-where">Admin → Menu → an item</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-new">New</span><span class="adm-updates-area">Website</span></div><h3>Delivery button per branch</h3><p>Each branch sets its own delivery link (for example DoorDash), or hides the &quot;Order delivery&quot; button on the home page.</p><p class="adm-muted adm-updates-where">Admin → Store</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-improved">Improved</span><span class="adm-updates-area">Back office</span></div><h3>Reports use your store&#x27;s day</h3><p>Report dates follow the store&#x27;s timezone, so &quot;today&quot; is today where the store is.</p><p class="adm-muted adm-updates-where">Admin → Reports</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-fixed">Fixed</span><span class="adm-updates-area">Back office</span></div><h3>The Orders count in Reports counts paid orders only</h3><p>Checkouts that were never paid were being counted. The number may be a little lower than before; it is now right.</p><p class="adm-muted adm-updates-where">Admin → Reports</p></li>
+                <li class="adm-updates-entry"><div class="adm-updates-tags"><span class="adm-updates-tag is-fixed">Fixed</span><span class="adm-updates-area">Back office</span></div><h3>Report tiles fit a phone screen</h3><p>The tiles in Reports and on an order no longer run off the side of a phone.</p></li>
+              </ul>
+            </section>
           </div>
 
           <!-- ---------- SEO (SPRINT-18) ----------

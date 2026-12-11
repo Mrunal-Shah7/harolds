@@ -40,6 +40,11 @@ Apple Pay or Google Pay, or a real inbox.
 ## Before each run
 
 - Check that `DATABASE_URL` in both `.env` files names `localhost` before any test, seed or server start.
+- In Chrome, the sign-in page may be autofilled with the owner's real back-office login: clear both fields and type
+  the test account before submitting.
+- After a schema change, stop the dev server before `db:generate` (on Windows it holds Prisma's engine file).
+- Before adding a CSS class, search `apps/web/src/app/(admin)/admin.css` for it: `.adm-order` and `.adm-order-row`
+  already existed and silently changed a new layout (change 003).
 - Check which backend the build talks to. Only a build pointed at the **local** backend (or a named test
   environment) may be walked. `GET /api/v1/health` must show `"paymentEnvironment":"sandbox"`.
 - **Start the server with outside services switched off for the run.** The local `.env` holds a real Resend key and
@@ -75,6 +80,12 @@ Apple Pay or Google Pay, or a real inbox.
 - Write the run log, add its line to the index, open triage lines for failures, update the system review
   ([observed] marks, "Not yet checked").
 - Stop what was started (servers, watchers), or say in the handover that it is still running.
+
+## Before a release
+
+- This month's notes file (`apps/web/src/content/updates/YYYY-MM.ts`, a new file for a new month) lists what the
+  release ships, in store language, with no file names, ticket IDs or customer data; the owner has read it.
+  `npx pnpm@9.15.0 test` fails if the file is not imported or a month appears twice.
 
 ## Who does each row
 

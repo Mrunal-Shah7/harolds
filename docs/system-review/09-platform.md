@@ -8,7 +8,7 @@ checklist. Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [002](../changes/002-admin-updates-log/spec.md) | full | Admin menu gains "Updates": monthly notes from code files, a per-account "New" dot | TR-018 | spec accepted |
+| [002](../changes/002-admin-updates-log/spec.md) | full | Admin menu gains "Updates": monthly notes from code files, a per-account "New" dot | TR-018 | built (`feature/tr-018-admin-updates-log`) |
 
 ## What it is for
 
@@ -55,6 +55,18 @@ process.
 - **Real back-office accounts** come from the git-ignored `seed-accounts.json` through `pnpm db:seed:accounts`:
   every password is checked before anything is written, and only missing accounts are created, so a re-run never
   resets a changed password (`packages/db/src/seed/admin-accounts.ts`). [code]
+- **Updates page** (change 002, TR-018): the last admin menu entry, "Updates" (`/admin/updates`, `UpdatesView.tsx`),
+  for managers and owners ("09" for managers, "11" for owners). It lists what shipped each month, newest first,
+  from code: one file per month in `apps/web/src/content/updates/YYYY-MM.ts`, imported by `index.ts`, so every
+  branch shows the same notes after its deploy. Each entry has a tag (New, Improved, Fixed), an area (Back office,
+  Website), a title, a sentence or two and where to find it. A red dot labelled "New updates" sits on the entry's
+  number while the newest month is later than the admin's `AdminUser.updatesSeenMonth` (`isUpdateNew`); opening the
+  page calls `POST /api/internal/admin/updates/seen` (MANAGER), which only moves the value forward
+  (`markUpdatesSeen`). Months past the newest 12 fold under "Earlier updates". [tested: `updates.test.ts`,
+  `admin-auth.test.ts` "markUpdatesSeen", `admin-routes.test.ts`] Seen on 2026-12-11: manager "09 Updates" with
+  the dot; opening it showed December 2026 with 8 entries and cleared the dot, which stayed cleared after reload and
+  in a second browser; owner "11" with the dot, cleared on opening; at 375 px all 11 numbers and the dot fit, and the
+  page has no sideways scroll; resetting the column brought the dot back. [observed]
 - **Staff accounts** (owner only): create, edit, deactivate, set or generate a distinct PIN, see and revoke
   sessions (`admin-staff.ts`). [code]
 - **Audit:** back-office actions are written to `AdminAuditLog` with who, what and when, without secrets
